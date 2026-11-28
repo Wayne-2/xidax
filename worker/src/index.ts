@@ -864,11 +864,17 @@ const worker = {
       if (request.method === "POST" && path === "/api/promo/validate") {
         let payload: { code?: unknown; lineId?: unknown } | null = null;
         try { payload = (await request.json()) as { code?: unknown; lineId?: unknown }; } catch { payload = null; }
-        const code = typeof payload?.code === "string" ? payload.code : "";
+        const code = typeof payload?.code === "string" ? payload.code.trim().toUpperCase() : "";
         const lineId = typeof payload?.lineId === "string" ? payload.lineId : "";
-        const general = code ? await findLivePromoByCode(env, code) : null;
-        if (general) return jsonWithCors({ promo: { code: general.code, discount: general.discount, productId: "", kind: "general", expiresAt: general.expiresAt } }, request, env);
-        const promo = code && lineId ? await lookupPromo(env, code, [lineId]) : null;
+        if (!code) return jsonWithCors({ error: "Enter a promo code." }, request, env, 400);
+        try {
+          const general = await findLivePromoByCode(env, code);
+          if (general) return jsonWithCors({ promo: { code: general.code, discount: general.discount, productId: "", kind: "general", expiresAt: general.expiresAt } }, request, env);
+        } catch (e) {
+          console.error("promo_codes lookup failed", e);
+          // table may be missing on un-migrated DB; fall through to product promo
+        }
+        const promo = lineId ? await lookupPromo(env, code, [lineId]).catch(() => null) : null;
         if (!promo) return jsonWithCors({ error: "Invalid or expired promo code." }, request, env, 404);
         return jsonWithCors({ promo }, request, env);
       }

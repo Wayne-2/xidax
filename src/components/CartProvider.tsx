@@ -94,8 +94,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           window.localStorage.setItem(PROMO_KEY, JSON.stringify(next));
           return null;
         }
-      } catch {}
-      return "That promo code is invalid or expired.";
+        return "That promo code is invalid or expired.";
+      } catch (e) {
+        const msg = (e as { message?: string })?.message;
+        return msg || "That promo code is invalid or expired.";
+      }
     },
     [items]
   );
