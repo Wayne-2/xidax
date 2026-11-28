@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useAccount } from "@/components/AccountProvider";
 import { useCart } from "@/components/CartProvider";
 import { useRegion } from "@/components/RegionProvider";
 import { useToast } from "@/components/ToastProvider";
+import { ArrowIcon, CheckIcon } from "@/components/BuildIcons";
 import ProductGallery from "@/components/ProductGallery";
 import SpecTagIcon from "@/components/SpecTagIcon";
 import { validateProductPromo } from "@/lib/api";
@@ -27,7 +28,8 @@ import {
   type Console,
   type ConsoleCategory,
 } from "@/data/consoles";
-import type { Prebuild } from "@/data/prebuilds";
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- keeps Prebuild type reference for kind-aware normalization
+type _Prebuild = import("@/data/prebuilds").Prebuild;
 
 type Kind = "prebuilds" | "laptops" | "consoles";
 
@@ -61,6 +63,7 @@ const COPY: Record<Kind, { label: string; href: string }> = {
 export default function ProductDetail({ kind }: { kind: Kind }) {
   const params = useParams<{ id: string }>();
   const id = params?.id ?? "";
+  const router = useRouter();
   const { formatMoney } = useRegion();
   const { add, items } = useCart();
   const { token } = useAccount();
@@ -74,6 +77,8 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
   const [applyingPromo, setApplyingPromo] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [gpuShipSeparately, setGpuShipSeparately] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -116,10 +121,11 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
     };
   }, [kind, id]);
 
-  const inCart = useMemo(
-    () => items.some((item) => item.productId === id),
+  const cartLine = useMemo(
+    () => items.find((item) => item.productId === id),
     [items, id]
   );
+  const inCart = Boolean(cartLine);
 
   if (loading) {
     return (
@@ -158,8 +164,27 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
   const displayPrice = appliedPromo
     ? Math.round(product.price * (1 - promoRate) * 100) / 100
     : product.price;
-
   const safeQuantity = Math.max(1, Math.min(99, quantity));
+  const isOutOfStock = product.stock === "out-of-stock";
+  const isLowStock = product.stock === "low-stock";
+  const isInStock = product.stock === "in-stock";
+  const stockLabel = isOutOfStock
+    ? "Out of stock"
+    : isLowStock
+      ? "Low stock — order soon"
+      : isInStock
+        ? "In stock — ready to ship"
+        : "Built to order";
+  const stockClass = isOutOfStock
+    ? "text-[#B91C1C]"
+    : isLowStock
+      ? "text-[#B45309]"
+      : isInStock
+        ? "text-[#15803D]"
+        : "text-[#B45309]";
+  const shippingLabel = isOutOfStock
+    ? "Currently unavailable for shipping"
+    : "Free shipping: Est. delivery in 3–5 business days";
 
   async function handleApplyPromo(event: React.FormEvent) {
     event.preventDefault();
@@ -190,78 +215,102 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
     }
   }
 
+  async function handleShare() {
+    const url = window.location.href;
+    const title = product?.name ?? "Product";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        setShareFeedback("Shared.");
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareFeedback("Link copied.");
+      toast.success("Product link copied.");
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      try {
+        await navigator.clipboard.writeText(url);
+        setShareFeedback("Link copied.");
+        toast.success("Product link copied.");
+      } catch {
+        setShareFeedback("Could not share link.");
+        toast.error("Could not share this product.");
+      }
+    } finally {
+      window.setTimeout(() => setShareFeedback(""), 2500);
+    }
+  }
+
   function handleAddToCart() {
+    if (isOutOfStock || adding) return;
     if (!token) {
       const next = `${window.location.pathname}${window.location.search}`;
-      window.location.assign(`/login?next=${encodeURIComponent(next)}`);
+      router.push(`/login?next=${encodeURIComponent(next)}`);
       return;
     }
-    add({
-      ...cartItem,
-      quantity: safeQuantity,
-      promoCode: appliedPromo?.code ?? cartItem.promoCode ?? null,
-      promoDiscount: appliedPromo
-        ? Math.round(cartItem.price * appliedPromo.rate)
-        : cartItem.promoDiscount,
-      promoEnabled: appliedPromo ? true : cartItem.promoEnabled,
-      gpuShipSeparately: kind === "prebuilds" ? gpuShipSeparately : undefined,
-    });
-    toast.success(
-      safeQuantity > 1
-        ? `${safeQuantity} × ${product?.name ?? "Product"} added to cart.`
-        : `${product?.name ?? "Product"} added to cart.`
-    );
+    setAdding(true);
+    try {
+      add({
+        ...cartItem,
+        quantity: safeQuantity,
+        promoCode: appliedPromo?.code ?? cartItem.promoCode ?? null,
+        promoDiscount: appliedPromo
+          ? Math.round(cartItem.price * appliedPromo.rate)
+          : cartItem.promoDiscount,
+        promoEnabled: appliedPromo ? true : cartItem.promoEnabled,
+        gpuShipSeparately: kind === "prebuilds" ? gpuShipSeparately : undefined,
+      });
+      toast.success(
+        safeQuantity > 1
+          ? `${safeQuantity} × ${product?.name ?? "Product"} added to cart.`
+          : `${product?.name ?? "Product"} added to cart.`
+      );
+    } finally {
+      window.setTimeout(() => setAdding(false), 350);
+    }
   }
 
   return (
     <main className="relative flex-1 overflow-hidden">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-12 lg:py-12">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm font-medium text-[#5c5e66]">
           <Link href="/" className="hover:text-[#5865F2]">Home</Link>
           <span aria-hidden="true" className="text-[#80848e]">/</span>
           <Link href={COPY[kind].href} className="hover:text-[#5865F2]">{COPY[kind].label}</Link>
           <span aria-hidden="true" className="text-[#80848e]">/</span>
-          <span aria-current="page" className="text-[#2e3338]">{product.name}</span>
+          <span aria-current="page" className="truncate text-[#2e3338]">{product.name}</span>
         </nav>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:gap-12">
-          <div>
+        <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12 xl:gap-16">
+          <div className="min-w-0">
             <ProductGallery
               images={product.images}
               name={product.name}
               accent={product.brand === "amd" ? "#C8102E" : "#5865F2"}
             />
-            <p className="mt-3 text-center text-xs text-[#80848e]">
-              Tap any image for a full preview
-            </p>
           </div>
 
-          <div className="rounded-2xl border border-[#dce3ee] bg-white p-5 shadow-card sm:p-6">
+          <div className="min-w-0 lg:pt-2">
             {product.badge && (
-              <span className="inline-flex rounded-full bg-[#5865F2]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#5865F2]">
+              <span className="inline-flex rounded-full bg-[#5865F2]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#5865F2]">
                 {product.badge}
               </span>
             )}
 
-            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#2e3338] sm:text-4xl">
+            <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[#2e3338] sm:text-4xl lg:text-[2.75rem]">
               {product.name}
             </h1>
 
             {product.tagline && (
-              <p className="mt-2 text-sm font-semibold text-[#5865F2]">{product.tagline}</p>
+              <p className="mt-3 text-sm font-semibold text-[#5865F2] sm:text-base">{product.tagline}</p>
             )}
 
-            {product.description && (
-              <p className="mt-4 text-sm leading-relaxed text-[#5c5e66]">
-                {product.description}
-              </p>
-            )}
-
-            <div className="mt-6 flex flex-wrap items-baseline gap-3">
-              <span className="text-3xl font-extrabold text-[#2e3338]">
+            <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-2">
+              <span className="text-3xl font-extrabold tracking-tight text-[#2e3338] sm:text-4xl">
                 {formatMoney(displayPrice)}
               </span>
-              {product.originalPrice && (
+              {product.originalPrice ? (
                 <>
                   <span className="text-lg text-[#80848e] line-through">
                     {formatMoney(product.originalPrice)}
@@ -274,46 +323,70 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
                     </span>
                   ) : null}
                 </>
+              ) : null}
+            </div>
+
+            <div className="mt-5 space-y-2 rounded-2xl border border-[#dce3ee] bg-[#f8fafe] p-4">
+              <p className={`flex items-center gap-2 text-sm font-semibold ${stockClass}`}>
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    isOutOfStock ? "bg-[#DC2626]" : isLowStock ? "bg-[#F59E0B]" : "bg-[#16A34A]"
+                  }`}
+                />
+                {stockLabel}
+              </p>
+              <p className="text-sm text-[#5c5e66]">{shippingLabel}</p>
+              {kind !== "consoles" && (
+                <p className="text-sm text-[#5c5e66]">Generic PCs come with a keyboard and a mouse.</p>
               )}
             </div>
 
-            <p className={`mt-2 text-xs font-semibold ${product.stock === "in-stock" ? "text-[#15803D]" : "text-[#B45309]"}`}>
-              {product.stock === "in-stock" ? "In stock — ready to ship" : "Built to order"}
-            </p>
-            <p className="mt-3 text-base font-bold text-[#2e3338]">Generic Pcs come with a keyboard and a mouse</p>
-            <p className="mt-1 text-base font-bold text-[#2e3338]">Free shipping: Est. Delivery in 3-5 business days</p>
-
-            <div className="mt-6 flex gap-2">
-              <div className="inline-flex h-11 items-center rounded-xl border border-[#d2dbe8] bg-white">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <div className="inline-flex h-12 items-center self-start rounded-full border border-[#d2dbe8] bg-white">
                 <button
                   type="button"
                   onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-                  disabled={quantity <= 1}
+                  disabled={safeQuantity <= 1 || isOutOfStock}
                   aria-label="Decrease quantity"
-                  className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-semibold text-[#5c5e66] transition-colors hover:text-[#2e3338] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold text-[#5c5e66] transition-colors hover:text-[#2e3338] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   −
                 </button>
-                <span className="w-9 text-center text-sm font-semibold text-[#2e3338]">{safeQuantity}</span>
+                <span className="w-10 text-center text-sm font-semibold text-[#2e3338]">{safeQuantity}</span>
                 <button
                   type="button"
                   onClick={() => setQuantity((current) => Math.min(99, current + 1))}
-                  disabled={quantity >= 99}
+                  disabled={safeQuantity >= 99 || isOutOfStock}
                   aria-label="Increase quantity"
-                  className="flex h-11 w-11 items-center justify-center rounded-xl text-lg font-semibold text-[#5c5e66] transition-colors hover:text-[#2e3338] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold text-[#5c5e66] transition-colors hover:text-[#2e3338] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   +
                 </button>
               </div>
+
               <button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={inCart}
-                className="inline-flex h-13 flex-1 items-center justify-center rounded-xl bg-[#5865F2] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#4752C4] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isOutOfStock || adding}
+                className="shimmer inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#5865F2] px-6 text-sm font-semibold text-white shadow-[0_12px_30px_-12px_rgba(88,101,242,0.65)] transition-all hover:bg-[#4752C4] active:translate-y-px disabled:cursor-not-allowed disabled:bg-[#9aa3b2] disabled:shadow-none"
               >
-                {inCart ? "In cart" : "Add to cart"}
+                {isOutOfStock ? "Out of stock" : inCart ? "Add another to cart" : adding ? "Adding…" : "Add to Cart"}
+                {!isOutOfStock && !adding && <ArrowIcon className="h-4 w-4" />}
               </button>
             </div>
+
+            {inCart && cartLine && (
+              <p className="mt-3 flex items-center gap-2 text-sm text-[#5c5e66]">
+                <CheckIcon className="h-4 w-4 text-[#15803D]" />
+                <span>
+                  {cartLine.quantity} in cart.{" "}
+                  <Link href="/cart" className="font-semibold text-[#5865F2] hover:text-[#4752C4]">
+                    View cart
+                  </Link>
+                </span>
+              </p>
+            )}
 
             <form onSubmit={handleApplyPromo} className="mt-6">
               <label
@@ -334,7 +407,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
                 <button
                   type="submit"
                   disabled={applyingPromo || !promoInput.trim()}
-                  className="inline-flex h-11 items-center rounded-xl bg-[#5865F2] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#4752C4] disabled:cursor-not-allowed disabled:opacity-70"
+                  className="inline-flex h-11 items-center rounded-xl border border-[#d2dbe8] bg-[#f8fafe] px-4 text-sm font-semibold text-[#2e3338] transition-colors hover:border-[#5865F2]/50 hover:text-[#5865F2] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {applyingPromo ? "Applying…" : "Apply"}
                 </button>
@@ -343,74 +416,94 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
                 <p className="mt-2 text-xs text-[#B91C1C]">{promoError}</p>
               ) : appliedPromo ? (
                 <p className="mt-2 text-xs font-semibold text-[#15803D]">
-                  Promo {appliedPromo.code} applied — saving{" "}
-                  {Math.round(appliedPromo.rate * 100)}%.
+                  Promo {appliedPromo.code} applied — saving {Math.round(appliedPromo.rate * 100)}%.
                 </p>
               ) : null}
-              <label className="mt-3 flex items-start gap-3 rounded-2xl border border-[#d2dbe8] bg-[#f0f4fa] p-4 text-sm text-[#2e3338]">
-                <input
-                  type="checkbox"
-                  checked={gpuShipSeparately}
-                  onChange={(e) => setGpuShipSeparately(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-[#d2dbe8] text-[#5865F2]"
-                />
-                <span>
-                  <span className="block font-semibold">Ship my GPU separately (uninstalled)</span>
-                  <span className="mt-1 block text-[#5c5e66]">Checked by default for safer transit. We’ll include this preference in your order.</span>
-                </span>
-              </label>
-              {kind === "prebuilds" && gpuShipSeparately && (
-                <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-[#d2dbe8] bg-[#f0f4fa] p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm font-bold text-[#2e3338]">
-                      The graphics card will be shipped uninstalled
-                    </p>
-                    <p className="mt-1 text-sm text-[#5c5e66]">
-                      The graphics card ships outside the case so you can install it in your own build.
-                    </p>
-                  </div>
-                  <Link href={`/install?product=${product.id}`} className="shrink-0 text-sm font-semibold text-[#5865F2] transition-colors hover:text-[#4752C4]">
-                    Installation guide
-                  </Link>
-                </div>
-              )}
             </form>
 
+            {kind === "prebuilds" && (
+              <div className="mt-5">
+                <label className="flex items-start gap-3 rounded-2xl border border-[#d2dbe8] bg-[#f0f4fa] p-4 text-sm text-[#2e3338]">
+                  <input
+                    type="checkbox"
+                    checked={gpuShipSeparately}
+                    onChange={(e) => setGpuShipSeparately(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-[#d2dbe8] text-[#5865F2]"
+                  />
+                  <span>
+                    <span className="block font-semibold">Ship my GPU separately (uninstalled)</span>
+                    <span className="mt-1 block text-[#5c5e66]">Checked by default for safer transit.</span>
+                  </span>
+                </label>
+                {gpuShipSeparately && (
+                  <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-[#d2dbe8] bg-[#f8fafe] p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm text-[#5c5e66]">
+                      The graphics card ships outside the case for safer delivery.
+                    </p>
+                    <Link href={`/install?product=${product.id}`} className="shrink-0 text-sm font-semibold text-[#5865F2] transition-colors hover:text-[#4752C4]">
+                      Installation guide
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-7 border-t border-[#dce3ee] pt-5">
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#5c5e66] transition-colors hover:text-[#5865F2]"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <path d="m8.6 13.5 6.8 4m0-11-6.8 4" />
+                </svg>
+                Share product
+              </button>
+              {shareFeedback && <p className="mt-2 text-xs font-medium text-[#15803D]">{shareFeedback}</p>}
+            </div>
+
             {product.highlights.length > 0 && (
-              <section className="mt-8">
-                <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#80848e]">
-                  Highlights
-                </h2>
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              <section className="mt-8 border-t border-[#dce3ee] pt-7">
+                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Product Highlights</h2>
+                <ul className="mt-4 space-y-3">
                   {product.highlights.map((h) => (
-                    <li key={h} className="flex items-start gap-2 text-sm text-[#5c5e66]">
-                      <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#5865F2]" />
-                      {h}
+                    <li key={h} className="flex items-start gap-3 text-sm leading-relaxed text-[#5c5e66]">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#5865F2]/10 text-[#5865F2]">
+                        <CheckIcon className="h-3 w-3" />
+                      </span>
+                      <span>{h}</span>
                     </li>
                   ))}
                 </ul>
               </section>
             )}
+
+            {product.description && (
+              <section className="mt-8 border-t border-[#dce3ee] pt-7">
+                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Overview</h2>
+                <p className="mt-3 text-sm leading-relaxed text-[#5c5e66]">{product.description}</p>
+              </section>
+            )}
           </div>
-          </div>
+        </div>
 
         {product.specs.length > 0 && (
           <section className="mt-12 rounded-2xl border border-[#dce3ee] bg-white p-6 shadow-card sm:p-8">
             <h2 className="text-xl font-bold text-[#2e3338]">Specifications</h2>
-
-
-
-            <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <dl className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
               {product.specs.map((spec, index) => (
-                <div key={`${spec.label}-${index}`} className="border-b border-[#eef1f6] pb-3 text-left">
-                  <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#80848e]">
+                <div key={`${spec.label}-${index}`} className="border-b border-[#eef1f6] pb-4">
+                  <dt className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">
                     <SpecTagIcon
                       label={spec.label}
-                      className="h-3.5 w-3.5 shrink-0 text-[#5865F2]"
+                      className="h-4 w-4 shrink-0 text-[#5865F2]"
                     />
                     {spec.label}
                   </dt>
-                  <dd className="mt-1 text-sm font-semibold text-[#2e3338]">
+                  <dd className="mt-1.5 text-sm font-semibold text-[#2e3338]">
                     {spec.value}
                   </dd>
                 </div>
@@ -426,6 +519,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
 
 
 function normalize(raw: Record<string, unknown>, kind: Kind): DetailProduct {
+  void kind;
   const specs = Array.isArray(raw.specs)
     ? (raw.specs as { label?: unknown; value?: unknown }[])
         .map((s) => ({
