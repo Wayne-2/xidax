@@ -93,14 +93,8 @@ import {
 } from "./admin-products";
 import { deleteImage, serveImage, uploadImage } from "./images";
 import { lookupPromo } from "./promo";
-import {
-  assignUserPromo,
-  deleteUserPromo,
-  generateUserPromoCode,
-  getUserPromo,
-  listUserPromos,
-  setUserPromoActive,
-} from "./user-promo";
+import { createPromoCode, deletePromoCode, findLivePromoByCode, listPromoCodes, updatePromoCode } from "./promos";
+import { generateUserPromoCode } from "./user-promo";
 import { clientIp, rateLimit } from "./rate-limit";
 import {
   deleteCatalogItem,
@@ -154,7 +148,7 @@ async function ensureUserSettings(env: Env, userId: string) {
   await env.DB.prepare(
     `INSERT OR IGNORE INTO user_settings
        (user_id, order_updates, drop_notifications, marketing_emails, language, currency)
-     VALUES (?1, 1, 1, 0, 'English (Nigeria)', 'USD ($)')`
+     VALUES (?1, 1, 1, 0, 'English', 'USD ($)')`
   )
     .bind(userId)
     .run();
@@ -869,50 +863,16 @@ const worker = {
 
       if (request.method === "POST" && path === "/api/promo/validate") {
         let payload: { code?: unknown; lineId?: unknown } | null = null;
-
-        try {
-          payload = (await request.json()) as { code?: unknown; lineId?: unknown };
-        } catch {
-          payload = null;
-        }
-
+        try { payload = (await request.json()) as { code?: unknown; lineId?: unknown }; } catch { payload = null; }
         const code = typeof payload?.code === "string" ? payload.code : "";
         const lineId = typeof payload?.lineId === "string" ? payload.lineId : "";
-
+        const general = code ? await findLivePromoByCode(env, code) : null;
+        if (general) return jsonWithCors({ promo: { code: general.code, discount: general.discount, productId: "", kind: "general", expiresAt: general.expiresAt } }, request, env);
         const promo = code && lineId ? await lookupPromo(env, code, [lineId]) : null;
-
-        if (!promo) {
-          return jsonWithCors({ error: "Invalid promo code." }, request, env, 404);
-        }
-
+        if (!promo) return jsonWithCors({ error: "Invalid or expired promo code." }, request, env, 404);
         return jsonWithCors({ promo }, request, env);
       }
 
-      if (request.method === "GET" && path === "/api/me/promo") {
-        const token = readToken(request);
-
-        if (!token) {
-          return jsonWithCors({ error: "Not signed in." }, request, env, 401);
-        }
-
-        const { auth } = await ensureInitialized(env);
-
-        let uid: string;
-
-        try {
-          uid = (await auth.verifyIdToken(token, true)).uid;
-        } catch {
-          return jsonWithCors({ error: "Invalid session." }, request, env, 401);
-        }
-
-        const promo = await getUserPromo(env, uid);
-
-        return jsonWithCors(
-          { promo: promo?.active ? promo : null },
-          request,
-          env
-        );
-      }
 
       /* ---------------- Admin API ---------------- */
 
@@ -1241,66 +1201,7 @@ const worker = {
           return jsonWithCors(user, request, env);
         }
 
-        /* ---- User promos ---- */
-
-        const adminUserPromoMatch = path.match(
-          /^\/api\/admin\/users\/([^/]+)\/promo$/
-        );
-
-        if (request.method === "GET" && adminUserPromoMatch) {
-          const promo = await getUserPromo(env, adminUserPromoMatch[1]);
-          return jsonWithCors({ promo }, request, env);
-        }
-
-        if (request.method === "POST" && adminUserPromoMatch) {
-          const body = await readJson(request);
-
-          if (!body || typeof body.code !== "string") {
-            return jsonWithCors({ error: "Code is required." }, request, env, 400);
-          }
-
-          const result = await assignUserPromo(
-            env,
-            adminUserPromoMatch[1],
-            body.code,
-            Number(body.discount)
-          );
-
-          if ("error" in result) {
-            return jsonWithCors({ error: result.error }, request, env, 400);
-          }
-
-          return jsonWithCors({ promo: result }, request, env, 201);
-        }
-
-        if (request.method === "DELETE" && adminUserPromoMatch) {
-          await deleteUserPromo(env, adminUserPromoMatch[1]);
-          return jsonWithCors({ ok: true }, request, env);
-        }
-
-        const adminUserPromoActiveMatch = path.match(
-          /^\/api\/admin\/users\/([^/]+)\/promo\/active$/
-        );
-
-        if (request.method === "PATCH" && adminUserPromoActiveMatch) {
-          const body = await readJson(request);
-
-          if (!body || typeof body.active !== "boolean") {
-            return jsonWithCors({ error: "active must be a boolean." }, request, env, 400);
-          }
-
-          const updated = await setUserPromoActive(
-            env,
-            adminUserPromoActiveMatch[1],
-            body.active
-          );
-
-          if (!updated) {
-            return jsonWithCors({ error: "No promo assigned." }, request, env, 404);
-          }
-
-          return jsonWithCors({ ok: true, active: body.active }, request, env);
-        }
+        /* User-assigned promos removed: using general timed promo codes. */
 
         const adminUserVerifyMatch = path.match(
           /^\/api\/admin\/users\/([^/]+)\/verify$/
@@ -1402,18 +1303,27 @@ const worker = {
         }
 
         if (request.method === "GET" && path === "/api/admin/promos") {
-          const [userPromos, prebuilds, laptops, consoles] = await Promise.all([
-            listUserPromos(env),
-            listAllProducts(env),
-            listCatalogItems(env, "laptops", false),
-            listCatalogItems(env, "consoles", false),
-          ]);
-          const productPromos = [
-            ...prebuilds.filter((p) => p.promoEnabled || p.promoCode).map((p) => ({ kind: "prebuild", productId: p.id, name: p.name, code: p.promoCode, discount: p.promoDiscount, active: p.promoEnabled, published: p.published })),
-            ...laptops.filter((p) => Boolean((p.data as Record<string, unknown>).promoEnabled || (p.data as Record<string, unknown>).promoCode)).map((p) => { const d=p.data as Record<string, unknown>; return { kind: "laptops", productId: p.id, name: String(d.name ?? p.id), code: typeof d.promoCode==="string"?d.promoCode:null, discount: Number(d.promoDiscount ?? 0), active: Boolean(d.promoEnabled), published: p.published }; }),
-            ...consoles.filter((p) => Boolean((p.data as Record<string, unknown>).promoEnabled || (p.data as Record<string, unknown>).promoCode)).map((p) => { const d=p.data as Record<string, unknown>; return { kind: "consoles", productId: p.id, name: String(d.name ?? p.id), code: typeof d.promoCode==="string"?d.promoCode:null, discount: Number(d.promoDiscount ?? 0), active: Boolean(d.promoEnabled), published: p.published }; }),
-          ];
-          return jsonWithCors({ userPromos, productPromos }, request, env);
+          const promos = await listPromoCodes(env);
+          return jsonWithCors(promos, request, env);
+        }
+        if (request.method === "POST" && path === "/api/admin/promos") {
+          const body = await readJson(request);
+          if (!body) return jsonWithCors({ error: "Invalid request." }, request, env, 400);
+          const result = await createPromoCode(env, body);
+          if (!result.ok) return jsonWithCors({ error: result.error }, request, env, result.status);
+          return jsonWithCors(result, request, env, 201);
+        }
+        const adminPromoMatch = path.match(/^\/api\/admin\/promos\/([^/]+)$/);
+        if (request.method === "PATCH" && adminPromoMatch) {
+          const body = await readJson(request);
+          if (!body) return jsonWithCors({ error: "Invalid request." }, request, env, 400);
+          const result = await updatePromoCode(env, adminPromoMatch[1], body);
+          if (!result.ok) return jsonWithCors({ error: result.error }, request, env, result.status);
+          return jsonWithCors(result, request, env);
+        }
+        if (request.method === "DELETE" && adminPromoMatch) {
+          await deletePromoCode(env, adminPromoMatch[1]);
+          return jsonWithCors({ ok: true }, request, env);
         }
 
         if (request.method === "GET" && path === "/api/admin/products") {

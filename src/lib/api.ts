@@ -47,11 +47,12 @@ async function send<T>(
   let response: Response;
 
   try {
+    const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
     response = await fetch(`${API_BASE}${path}`, {
       ...init,
       signal: timeout.signal,
       headers: {
-        "content-type": "application/json",
+        ...(isFormData ? {} : { "content-type": "application/json" }),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(init?.headers ?? {}),
       },
@@ -410,18 +411,9 @@ export async function deleteAccount(token: string) {
 
 export { cryptoNetworks };
 
-export type UserPromoPayload = {
-  code: string;
-  discount: number;
-  active: boolean;
-};
+export type PromoPayload = { code: string; discount: number; productId?: string; kind?: string; expiresAt?: string | null; };
 
-/** Returns the signed-in user's assigned promo, if any. */
-export async function fetchMyPromo(token: string) {
-  return accountRequest<{ promo: UserPromoPayload | null }>("/api/me/promo", {
-    token,
-  });
-}
+
 
 export type ProductPromoPayload = {
   code: string;
@@ -430,12 +422,9 @@ export type ProductPromoPayload = {
   kind: string;
 };
 
-/** Validates a product-level promo code against a specific cart line. */
-export async function validateProductPromo(code: string, lineId: string) {
-  return accountRequest<{ promo: ProductPromoPayload | null }>(
-    "/api/promo/validate",
-    { method: "POST", body: { code, lineId } }
-  );
+/** Validates a general or product promo code. */
+export async function validateProductPromo(code: string, lineId?: string) {
+  return accountRequest<{ promo: PromoPayload | null }>("/api/promo/validate", { method: "POST", body: { code, lineId } });
 }
 
 /* ---------------- Server-backed cart ---------------- */

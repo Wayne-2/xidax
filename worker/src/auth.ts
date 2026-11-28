@@ -307,7 +307,7 @@ export async function ensureSettings(env: Env, userId: string) {
       orderUpdates: row.order_updates === 1,
       dropNotifications: row.drop_notifications === 1,
       marketingEmails: row.marketing_emails === 1,
-      language: row.language ?? "English (Nigeria)",
+      language: row.language ?? "English",
       currency: row.currency ?? "USD ($)",
     };
   }
@@ -316,7 +316,7 @@ export async function ensureSettings(env: Env, userId: string) {
     .prepare(
       `INSERT OR IGNORE INTO user_settings
          (user_id, order_updates, drop_notifications, marketing_emails, language, currency)
-       VALUES (?1, 1, 1, 0, 'English (Nigeria)', 'USD ($)')`
+       VALUES (?1, 1, 1, 0, 'English', 'USD ($)')`
     )
     .bind(userId)
     .run();
@@ -325,7 +325,7 @@ export async function ensureSettings(env: Env, userId: string) {
     orderUpdates: true,
     dropNotifications: true,
     marketingEmails: false,
-    language: "English (Nigeria)",
+    language: "English",
     currency: "USD ($)",
   };
 }

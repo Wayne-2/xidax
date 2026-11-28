@@ -105,13 +105,7 @@ export default function PrebuildCard({ product }: { product: Prebuild }) {
           >
             {inCart ? "In cart" : "Add to Cart"}
           </button>
-          <button
-            type="button"
-            aria-label={`Customize ${product.name}`}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#d2dbe8] text-[#5c5e66] transition-colors hover:border-[#b8c4d6] hover:text-[#2e3338]"
-          >
-            <SlidersIcon className="h-5 w-5" />
-          </button>
+
         </div>
 
         <div className="mt-3 hidden flex-col gap-2 sm:flex">
@@ -127,12 +121,7 @@ export default function PrebuildCard({ product }: { product: Prebuild }) {
           >
             {inCart ? "In cart" : "Add to Cart"}
           </button>
-          <button
-            type="button"
-            className="inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-lg border border-[#d2dbe8] px-4 text-sm font-medium text-[#5c5e66] transition-colors hover:border-[#b8c4d6] hover:text-[#2e3338]"
-          >
-            Customize Build
-          </button>
+
         </div>
       </div>
     </article>

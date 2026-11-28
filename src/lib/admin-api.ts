@@ -500,50 +500,6 @@ export function generatePromoCode() {
   });
 }
 
-/* ---------------- User promos ---------------- */
-
-export type UserPromo = {
-  uid: string;
-  code: string;
-  discount: number;
-  active: boolean;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export function fetchUserPromo(uid: string) {
-  return adminFetch<{ promo: UserPromo | null }>(
-    `/api/admin/users/${encodeURIComponent(uid)}/promo`
-  );
-}
-
-export function assignUserPromo(uid: string, code: string, discount: number) {
-  return adminFetch<{ promo: UserPromo }>(
-    `/api/admin/users/${encodeURIComponent(uid)}/promo`,
-    { method: "POST", body: JSON.stringify({ code, discount }) }
-  );
-}
-
-export function deleteUserPromo(uid: string) {
-  return adminFetch<{ ok: boolean }>(
-    `/api/admin/users/${encodeURIComponent(uid)}/promo`,
-    { method: "DELETE" }
-  );
-}
-
-export function setUserPromoActive(uid: string, active: boolean) {
-  return adminFetch<{ ok: boolean; active: boolean }>(
-    `/api/admin/users/${encodeURIComponent(uid)}/promo/active`,
-    { method: "PATCH", body: JSON.stringify({ active }) }
-  );
-}
-
-export function generateUserPromoCode() {
-  return adminFetch<{ code: string }>("/api/admin/promo-code", {
-    method: "POST",
-  });
-}
-
 export type AdminWallet = {
   id: string;
   label: string;
@@ -602,5 +558,8 @@ export function updateAdminCustomBuildRequest(id: string, patch: Partial<Pick<Ad
   return adminFetch<{ ok: boolean; request: AdminCustomBuildRequest }>(`/api/admin/custom-build-requests/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
 }
 
-export type AdminPromoOverview = { userPromos: Array<{ uid:string; code:string; discount:number; active:boolean; email:string; name:string; updatedAt:string }>; productPromos: Array<{ kind:string; productId:string; name:string; code:string|null; discount:number; active:boolean; published:boolean }> };
-export function fetchAdminPromos() { return adminFetch<AdminPromoOverview>("/api/admin/promos"); }
+export type AdminPromo = { id:string; code:string; discount:number; active:boolean; startsAt:string|null; expiresAt:string|null; createdAt:string; updatedAt:string };
+export function fetchAdminPromos() { return adminFetch<{ promos: AdminPromo[] }>("/api/admin/promos"); }
+export function createAdminPromo(input:{code:string;discount:number;startsAt?:string|null;expiresAt?:string|null}) { return adminFetch<{ promo: AdminPromo }>("/api/admin/promos",{method:"POST",body:JSON.stringify(input)}); }
+export function updateAdminPromo(id:string, patch:Partial<{code:string;discount:number;active:boolean;startsAt:string|null;expiresAt:string|null}>) { return adminFetch<{ promo: AdminPromo }>(`/api/admin/promos/${id}`,{method:"PATCH",body:JSON.stringify(patch)}); }
+export function deleteAdminPromo(id:string) { return adminFetch<{ ok:boolean }>(`/api/admin/promos/${id}`,{method:"DELETE"}); }

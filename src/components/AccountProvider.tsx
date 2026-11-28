@@ -67,7 +67,7 @@ const defaultSettings: AccountSettingsPayload = {
   orderUpdates: true,
   dropNotifications: true,
   marketingEmails: false,
-  language: "English (Nigeria)",
+  language: "English",
   currency: "USD ($)",
 };
 

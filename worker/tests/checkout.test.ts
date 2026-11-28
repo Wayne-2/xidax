@@ -183,7 +183,7 @@ describe("card masking", () => {
       number: "4242 4242 4242 4242",
       expMonth: "12",
       expYear: "30",
-      holderName: "  Wayne Adebayo  ",
+      holderName: "  John Doe  ",
     });
 
     expect(summary).toEqual({
@@ -191,7 +191,7 @@ describe("card masking", () => {
       last4: "4242",
       expMonth: "12",
       expYear: "30",
-      holderName: "Wayne Adebayo",
+      holderName: "John Doe",
     });
 
     const serialized = JSON.stringify(summary);

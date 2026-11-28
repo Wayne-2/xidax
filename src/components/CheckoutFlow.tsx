@@ -266,7 +266,7 @@ export default function CheckoutFlow() {
   const discountCode = appliedDiscount?.code ?? promo?.code;
   const discountedSubtotal = Math.max(0, Math.round((subtotalSelected - discount) * 100) / 100);
   const shipping = draft.deliveryMethod === "express" ? 18 : 0;
-  const tax = Math.round(discountedSubtotal * 0.08 * 100) / 100;
+  const tax = Math.round(discountedSubtotal * 0.025 * 100) / 100;
   const total = Math.round((discountedSubtotal + shipping + tax) * 100) / 100;
 
   const lines = useMemo(() => selectedItems.map((item) => ({ id: item.id, name: item.name, kind: item.kind, price: item.price, quantity: item.quantity })), [selectedItems]);
@@ -786,7 +786,7 @@ export default function CheckoutFlow() {
                     <Field label="Expiry date"><Input value={cardExpMonth && cardExpYear ? `${cardExpMonth} / ${cardExpYear}` : cardExpMonth} onChange={(e) => { const v = e.target.value.replace(/[^\d]/g, ""); setCardExpMonth(v.slice(0,2)); setCardExpYear(v.slice(2,4)); }} placeholder="MM / YY" error={errors.cardExpiry} /></Field>
                     <Field label="Security code (CVC)"><Input value={cardCvv} onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0,4))} placeholder="•••" error={errors.cardCvv} /></Field>
                   </div>
-                  <Field label="Name on card"><Input value={cardHolder} onChange={(e) => setCardHolder(e.target.value)} placeholder="Ada Okafor" error={errors.cardHolder} /></Field>
+                  <Field label="Name on card"><Input value={cardHolder} onChange={(e) => setCardHolder(e.target.value)} placeholder="John Doe" error={errors.cardHolder} /></Field>
                   <label className="flex items-center gap-3 text-sm text-[#20212B]"><input type="checkbox" checked={billingSameAsShipping} onChange={(e) => setBillingSameAsShipping(e.target.checked)} className="h-4 w-4 rounded border-[#DCE1ED] text-[#5965F5]" />Billing address is the same as shipping</label>
                   {!billingSameAsShipping && (
                     <div className="border-t border-[#DCE1ED] pt-5">

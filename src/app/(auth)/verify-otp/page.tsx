@@ -148,7 +148,7 @@ export default function VerifyOtpPage() {
       const destination =
         nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
           ? nextParam
-          : "/profile";
+          : "/";
       window.location.assign(destination);
     } catch (err) {
       const apiError = err as OtpApiError;

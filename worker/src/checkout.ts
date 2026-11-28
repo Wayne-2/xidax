@@ -15,7 +15,7 @@ import {
 } from "./email";
 import { recomputeCheckoutTotals, parseLineId } from "./pricing";
 import { lookupPromo, roundMoney } from "./promo";
-import { getUserPromoByCode } from "./user-promo";
+import { findLivePromoByCode } from "./promos";
 import {
   cryptoNetworks,
   METHOD_TTL_MS,
@@ -664,19 +664,12 @@ export async function createCheckout(
       }
 
       discount = roundMoney(productDiscount);
-    } else if (token) {
-      try {
-        const { auth } = await ensureInitialized(env);
-        const uid = (await auth.verifyIdToken(token, true)).uid;
-        const promo = await getUserPromoByCode(env, uid, requestedDiscountCode);
-
-        if (promo) {
-          promoCode = promo.code;
-          discountCode = promo.code;
-          discount = roundMoney((priced.subtotal * promo.discount) / 100);
-        }
-      } catch {
-        // Invalid/expired token: promo simply does not apply.
+    } else {
+      const general = await findLivePromoByCode(env, requestedDiscountCode);
+      if (general) {
+        promoCode = general.code;
+        discountCode = general.code;
+        discount = roundMoney((priced.subtotal * general.discount) / 100);
       }
     }
   }
@@ -684,7 +677,7 @@ export async function createCheckout(
   const discountedSubtotal = roundMoney(Math.max(0, priced.subtotal - discount));
   const deliveryMethod = payload.details.deliveryMethod === "express" ? "express" : "standard";
   const shipping = deliveryMethod === "express" ? 18 : 0;
-  const tax = roundMoney(discountedSubtotal * 0.08);
+  const tax = roundMoney(discountedSubtotal * 0.025);
   const total = roundMoney(discountedSubtotal + shipping + tax);
 
   const reference = randomReference();

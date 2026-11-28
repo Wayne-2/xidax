@@ -85,7 +85,7 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
   const destination =
     nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
       ? nextParam
-      : "/profile";
+      : "/";
 
   useEffect(() => {
     if (ready && user) {

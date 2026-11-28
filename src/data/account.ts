@@ -53,12 +53,12 @@ export const defaultSettings: AccountSettings = {
   orderUpdates: true,
   dropNotifications: true,
   marketingEmails: false,
-  language: "English (Nigeria)",
+  language: "English",
   currency: "USD ($)",
 };
 
 export const languages = [
-  "English (Nigeria)",
+  "English",
   "English (United Kingdom)",
   "English (United States)",
   "French",

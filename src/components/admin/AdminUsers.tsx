@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
-import UserPromoManager from "@/components/admin/UserPromoManager";
 import {
   fetchAdminUserStats,
   fetchAdminUsers,
@@ -184,7 +183,7 @@ export default function AdminUsers() {
                 </dl>
               </div>
 
-              <UserPromoManager uid={selected.id} />
+              <div className="rounded-xl border border-[#e4e9f0] bg-white p-4 text-xs text-[#80848e]">User-specific promos removed. Use the Promos tab for general timed promo codes.</div>
 
               {!selected.emailVerified && (
                 <button

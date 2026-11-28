@@ -13,7 +13,6 @@ import {
   addToCartRemote,
   clearCartRemote,
   fetchCart,
-  fetchMyPromo,
   removeFromCartRemote,
   updateCartItemRemote,
   validateProductPromo,
@@ -81,74 +80,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
   }, [accountReady, token]);
 
-  // Load the signed-in user's assigned promo.
-  useEffect(() => {
-    if (!accountReady) return;
-
-    if (!token) {
-      const timer = window.setTimeout(() => {
-        setPromo(null);
-        window.localStorage.removeItem(PROMO_KEY);
-      }, 0);
-      return () => window.clearTimeout(timer);
-    }
-
-    let cancelled = false;
-
-    fetchMyPromo(token)
-      .then((result) => {
-        if (cancelled) return;
-
-        if (result.promo?.active && result.promo.discount > 0) {
-          setPromo({
-            code: result.promo.code,
-            rate: result.promo.discount / 100,
-          });
-        } else {
-          setPromo(null);
-          window.localStorage.removeItem(PROMO_KEY);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setPromo(null);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [accountReady, token]);
 
   const applyPromo = useCallback(
     async (rawCode: string): Promise<string | null> => {
       const code = rawCode.trim().toUpperCase();
       if (!code) return "Enter a promo code.";
-
-      // Account-assigned promo (admin issued to user)
-      if (promo && promo.code.toUpperCase() === code) {
-        window.localStorage.setItem(PROMO_KEY, JSON.stringify(promo));
-        return null;
-      }
-
-      // Product/catalog promo codes - validate against cart items.
-      for (const item of items) {
-        if (!item.productId) continue;
-        const lineId = `${item.kind}-${item.productId}`;
-        try {
-          const result = await validateProductPromo(code, lineId);
-          if (result.promo?.code) {
-            const next = { code: result.promo.code, rate: result.promo.discount / 100 };
-            setPromo(next);
-            window.localStorage.setItem(PROMO_KEY, JSON.stringify(next));
-            return null;
-          }
-        } catch {
-          // try next line
+      try {
+        const firstLine = items[0]?.productId ? `${items[0].kind}-${items[0].productId}` : undefined;
+        const result = await validateProductPromo(code, firstLine);
+        if (result.promo?.code) {
+          const next = { code: result.promo.code, rate: result.promo.discount / 100 };
+          setPromo(next);
+          window.localStorage.setItem(PROMO_KEY, JSON.stringify(next));
+          return null;
         }
-      }
-
-      return "That promo code is not valid for your cart.";
+      } catch {}
+      return "That promo code is invalid or expired.";
     },
-    [promo, items]
+    [items]
   );
 
   const clearPromo = useCallback(() => {
