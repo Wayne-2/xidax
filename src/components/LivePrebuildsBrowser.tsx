@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { resolveImageUrls, resolveImageUrl } from "@/lib/image-url";
 
 
-import CatalogSkeleton from "@/components/CatalogSkeleton";
+import { PrebuildsCatalogueSkeleton } from "@/components/CatalogSkeleton";
 import PrebuildsBrowser from "@/components/PrebuildsBrowser";
 import type { Product } from "@/lib/admin-api";
 
@@ -55,7 +55,7 @@ export default function LivePrebuildsBrowser() {
   }, []);
 
   if (products === null) {
-    return <CatalogSkeleton cards={6} gridClassName="sm:grid-cols-2 xl:grid-cols-3" />;
+    return <PrebuildsCatalogueSkeleton cards={6} />;
   }
 
   return <PrebuildsBrowser products={products} />;

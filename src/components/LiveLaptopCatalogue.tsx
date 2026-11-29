@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CheckIcon } from "@/components/BuildIcons";
 import CatalogEmptyState from "@/components/CatalogEmptyState";
-import CatalogSkeleton from "@/components/CatalogSkeleton";
+import { LaptopsCatalogueSkeleton } from "@/components/CatalogSkeleton";
 import LaptopCatalogue from "@/components/LaptopCatalogue";
 import Money from "@/components/Money";
 import { laptopCategories, type Laptop, type LaptopCategoryId } from "@/data/laptops";
@@ -251,7 +251,7 @@ export default function LiveLaptopCatalogue() {
       />
 
       {items === null ? (
-        <CatalogSkeleton cards={4} />
+        <LaptopsCatalogueSkeleton cards={6} />
       ) : !featured ? (
         <CatalogEmptyState category="laptop" />
       ) : (
