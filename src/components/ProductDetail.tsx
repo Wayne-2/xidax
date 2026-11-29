@@ -100,16 +100,21 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
         if (!response.ok) throw new Error("Product not found.");
 
         const payload = (await response.json()) as Record<string, unknown>;
+        const rawItem = payload.item as { id?: unknown; data?: Record<string, unknown> } | undefined;
         const raw =
           kind === "prebuilds"
             ? (payload.product as Record<string, unknown>)
-            : ((payload.item as { data?: Record<string, unknown> })?.data ??
-              (payload.item as Record<string, unknown>));
+            : (rawItem?.data ?? (payload.item as Record<string, unknown>));
 
         if (!raw) throw new Error("Product not found.");
 
+        const canonicalId =
+          kind === "prebuilds"
+            ? String((raw as Record<string, unknown>).id ?? "")
+            : String(rawItem?.id ?? (raw as Record<string, unknown>).id ?? "");
+
         if (!cancelled) {
-          setProduct(normalize(raw, kind));
+          setProduct(normalize(raw, kind, canonicalId));
         }
       } catch (err) {
         if (!cancelled) setError((err as Error).message ?? "Could not load product.");
@@ -537,7 +542,7 @@ function featureIcon(highlight: string) {
   return "mdi:star-four-points-outline";
 }
 
-function normalize(raw: Record<string, unknown>, kind: Kind): DetailProduct {
+function normalize(raw: Record<string, unknown>, kind: Kind, canonicalId?: string): DetailProduct {
   void kind;
   const specs = Array.isArray(raw.specs)
     ? (raw.specs as { label?: unknown; value?: unknown }[])
@@ -560,7 +565,7 @@ function normalize(raw: Record<string, unknown>, kind: Kind): DetailProduct {
     : [];
 
   return {
-    id: String(raw.id ?? ""),
+    id: String(canonicalId ?? raw.id ?? ""),
     name: String(raw.name ?? "Product"),
     description: String(raw.description ?? ""),
     tagline: raw.tagline ? String(raw.tagline) : undefined,

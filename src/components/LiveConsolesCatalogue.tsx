@@ -20,7 +20,7 @@ export default function LiveConsolesCatalogue() {
       try {
         const response = await fetch(`${API_BASE}/api/consoles`);
         if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`);
-        const payload = (await response.json()) as { items?: { data: Record<string, unknown> }[] };
+        const payload = (await response.json()) as { items?: { id?: string; data: Record<string, unknown> }[] };
         if (!cancelled && payload.items?.length) {
           setItems(
             payload.items.map((item) => {
@@ -28,7 +28,7 @@ export default function LiveConsolesCatalogue() {
               const images = Array.isArray(data.images) ? resolveImageUrls(data.images as string[]) : [];
               return {
                 ...data,
-                id: String(data.id ?? ""),
+                id: String(item.id ?? data.id ?? ""),
                 images: images.length ? images : undefined,
                 image: images[0] ?? (typeof data.image === "string" ? resolveImageUrl(data.image) : undefined),
               } as unknown as Console;
