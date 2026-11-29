@@ -7,9 +7,13 @@ import { useAccount } from "@/components/AccountProvider";
 import { useCart } from "@/components/CartProvider";
 import { useRegion } from "@/components/RegionProvider";
 import { useToast } from "@/components/ToastProvider";
+import { addCollection, Icon } from "@iconify/react";
+import { icons as mdiIcons } from "@iconify-json/mdi";
 import { ArrowIcon, CheckIcon } from "@/components/BuildIcons";
 import ProductGallery from "@/components/ProductGallery";
 import SpecTagIcon from "@/components/SpecTagIcon";
+
+addCollection(mdiIcons);
 import { validateProductPromo } from "@/lib/api";
 import { resolveImageUrls, resolveImageUrl } from "@/lib/image-url";
 import {
@@ -467,17 +471,36 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
 
             {product.highlights.length > 0 && (
               <section className="mt-8 border-t border-[#dce3ee] pt-7">
-                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Product Highlights</h2>
-                <ul className="mt-4 space-y-3">
+                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Key Features</h2>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                   {product.highlights.map((h) => (
-                    <li key={h} className="flex items-start gap-3 text-sm leading-relaxed text-[#5c5e66]">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#5865F2]/10 text-[#5865F2]">
-                        <CheckIcon className="h-3 w-3" />
+                    <li key={h} className="flex items-start gap-3 rounded-xl border border-[#dce3ee] bg-[#f8fafe] p-3">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#5865F2]/10 text-[#5865F2]">
+                        <Icon icon={featureIcon(h)} className="h-4 w-4" aria-hidden="true" />
                       </span>
-                      <span>{h}</span>
+                      <span className="text-sm leading-relaxed text-[#5c5e66]">{h}</span>
                     </li>
                   ))}
                 </ul>
+              </section>
+            )}
+
+            {product.specs.length > 0 && (
+              <section className="mt-8 border-t border-[#dce3ee] pt-7">
+                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Specifications</h2>
+                <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {product.specs.map((spec, index) => (
+                    <div key={`${spec.label}-${index}`} className="flex items-start gap-3 rounded-xl border border-[#dce3ee] bg-[#f8fafe] p-3">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#5865F2]/10 text-[#5865F2]">
+                        <SpecTagIcon label={spec.label} className="h-4 w-4 shrink-0 text-[#5865F2]" fallback={<Icon icon="mdi:information-outline" className="h-4 w-4" aria-hidden="true" />} />
+                      </span>
+                      <div className="min-w-0">
+                        <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">{spec.label}</dt>
+                        <dd className="mt-1 text-sm font-semibold text-[#2e3338]">{spec.value}</dd>
+                      </div>
+                    </div>
+                  ))}
+                </dl>
               </section>
             )}
 
@@ -489,34 +512,30 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
             )}
           </div>
         </div>
-
-        {product.specs.length > 0 && (
-          <section className="mt-12 rounded-2xl border border-[#dce3ee] bg-white p-6 shadow-card sm:p-8">
-            <h2 className="text-xl font-bold text-[#2e3338]">Specifications</h2>
-            <dl className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-              {product.specs.map((spec, index) => (
-                <div key={`${spec.label}-${index}`} className="border-b border-[#eef1f6] pb-4">
-                  <dt className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">
-                    <SpecTagIcon
-                      label={spec.label}
-                      className="h-4 w-4 shrink-0 text-[#5865F2]"
-                    />
-                    {spec.label}
-                  </dt>
-                  <dd className="mt-1.5 text-sm font-semibold text-[#2e3338]">
-                    {spec.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
       </div>
     </main>
   );
 }
 
 
+
+function featureIcon(highlight: string) {
+  const h = highlight.toLowerCase();
+  if (/refresh|hz/.test(h)) return "mdi:refresh";
+  if (/response|ms|gtg/.test(h)) return "mdi:timer-outline";
+  if (/hdr/.test(h)) return "mdi:hdr";
+  if (/ips|oled|va|panel|display|screen|qhd|4k|fhd|uhd|resolution/.test(h)) return "mdi:monitor-screenshot";
+  if (/sync|g-sync|freesync|adaptive/.test(h)) return "mdi:sync";
+  if (/usb|hdmi|displayport|port|connect/.test(h)) return "mdi:usb-port";
+  if (/speaker|audio/.test(h)) return "mdi:volume-high";
+  if (/vesa|mount|stand|height|pivot|tilt|ergonomic/.test(h)) return "mdi:monitor-dashboard";
+  if (/color|colour|srgb|dci|calibrat/.test(h)) return "mdi:palette-swatch-outline";
+  if (/warranty|support/.test(h)) return "mdi:shield-check-outline";
+  if (/shipping|delivery/.test(h)) return "mdi:truck-delivery-outline";
+  if (/rgb|light/.test(h)) return "mdi:led-strip-variant";
+  if (/curved|ultrawide/.test(h)) return "mdi:monitor-shimmer";
+  return "mdi:star-four-points-outline";
+}
 
 function normalize(raw: Record<string, unknown>, kind: Kind): DetailProduct {
   void kind;
