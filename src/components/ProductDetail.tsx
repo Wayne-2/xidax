@@ -292,8 +292,8 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
 
   return (
     <main className="relative flex-1 overflow-hidden">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm font-medium text-[#5c5e66]">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-[#5c5e66]">
           <Link href="/" className="hover:text-[#5865F2]">Home</Link>
           <span aria-hidden="true" className="text-[#80848e]">/</span>
           <Link href={COPY[kind].href} className="hover:text-[#5865F2]">{COPY[kind].label}</Link>
@@ -301,8 +301,8 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
           <span aria-current="page" className="truncate text-[#2e3338]">{product.name}</span>
         </nav>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12 xl:gap-16">
-          <div className="min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:self-start lg:pr-1">
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] lg:items-start lg:gap-10 xl:gap-12">
+          <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
             <ProductGallery
               images={product.images}
               name={product.name}
@@ -317,25 +317,25 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
               </span>
             )}
 
-            <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[#2e3338] sm:text-4xl lg:text-[2.75rem]">
+            <h1 className="mt-2 text-[2rem] font-extrabold leading-[1.1] tracking-tight text-[#2e3338] sm:text-[2.5rem]">
               {product.name}
             </h1>
 
             {product.tagline && (
-              <p className="mt-3 text-sm font-semibold text-[#5865F2] sm:text-base">{product.tagline}</p>
+              <p className="mt-2 text-sm font-medium text-[#5865F2]">{product.tagline}</p>
             )}
 
-            <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-2">
-              <span className="text-3xl font-extrabold tracking-tight text-[#2e3338] sm:text-4xl">
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+              <span className="text-[2rem] font-extrabold tracking-tight text-[#2e3338]">
                 {formatMoney(displayPrice)}
               </span>
               {product.originalPrice ? (
                 <>
-                  <span className="text-lg text-[#80848e] line-through">
+                  <span className="text-base text-[#80848e] line-through">
                     {formatMoney(product.originalPrice)}
                   </span>
                   {(appliedPromo && appliedPromo.rate > 0) || discount > 0 ? (
-                    <span className="rounded-full bg-[#DC2626]/10 px-2.5 py-1 text-xs font-bold text-[#B91C1C]">
+                    <span className="rounded-full bg-[#DC2626]/10 px-2.5 py-1 text-[11px] font-bold text-[#B91C1C]">
                       {appliedPromo && appliedPromo.rate > 0
                         ? `Promo −${Math.round(appliedPromo.rate * 100)}%`
                         : `Save ${discount}%`}
@@ -345,7 +345,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
               ) : null}
             </div>
 
-            <div className="mt-5 space-y-2 rounded-2xl border border-[#dce3ee] bg-[#f8fafe] p-4">
+            <div className="mt-4 space-y-1.5 rounded-xl border border-[#dce3ee] bg-[#f8fafe] px-4 py-3">
               <p className={`flex items-center gap-2 text-sm font-semibold ${stockClass}`}>
                 <span
                   aria-hidden="true"
@@ -362,17 +362,17 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
             </div>
 
             {product.specs.length > 0 && (
-              <section className="mt-8 border-t border-[#dce3ee] pt-7">
-                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Specifications</h2>
-                <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+              <section className="mt-6 border-t border-[#dce3ee] pt-5">
+                <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#2e3338]">Specifications</h2>
+                <dl className="mt-3 grid gap-2.5 sm:grid-cols-2">
                   {product.specs.map((spec, index) => (
-                    <div key={`${spec.label}-${index}`} className="flex items-start gap-3 rounded-xl border border-[#dce3ee] bg-[#f8fafe] p-3">
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#5865F2]/10 text-[#5865F2]">
-                        <SpecTagIcon label={spec.label} className="h-4 w-4 shrink-0 text-[#5865F2]" fallback={<Icon icon="mdi:information-outline" className="h-4 w-4" aria-hidden="true" />} />
+                    <div key={`${spec.label}-${index}`} className="flex items-start gap-2.5 rounded-xl border border-[#dce3ee] bg-[#f8fafe] px-3 py-2.5">
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5865F2]/10 text-[#5865F2]">
+                        <SpecTagIcon label={spec.label} className="h-3.5 w-3.5 shrink-0 text-[#5865F2]" fallback={<Icon icon="mdi:information-outline" className="h-3.5 w-3.5" aria-hidden="true" />} />
                       </span>
                       <div className="min-w-0">
-                        <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">{spec.label}</dt>
-                        <dd className="mt-1 text-sm font-semibold text-[#2e3338]">{spec.value}</dd>
+                        <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">{spec.label}</dt>
+                        <dd className="mt-0.5 text-[13px] font-semibold leading-snug text-[#2e3338]">{spec.value}</dd>
                       </div>
                     </div>
                   ))}
@@ -380,7 +380,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
               </section>
             )}
 
-            <div className="mt-8 border-t border-[#dce3ee] pt-7">
+            <div className="mt-6 border-t border-[#dce3ee] pt-5">
               <div className="flex flex-col gap-3 sm:flex-row">
                 <div className="inline-flex h-12 items-center self-start rounded-full border border-[#d2dbe8] bg-white">
                   <button
@@ -427,7 +427,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
                 </p>
               )}
 
-              <form onSubmit={handleApplyPromo} className="mt-6">
+              <form onSubmit={handleApplyPromo} className="mt-5">
                 <label
                   htmlFor="product-promo"
                   className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#80848e]"
@@ -461,8 +461,8 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
               </form>
 
               {kind === "prebuilds" && (
-                <div className="mt-5">
-                  <label className="flex items-start gap-3 rounded-2xl border border-[#d2dbe8] bg-[#f0f4fa] p-4 text-sm text-[#2e3338]">
+                <div className="mt-4">
+                  <label className="flex items-start gap-3 rounded-xl border border-[#d2dbe8] bg-[#f0f4fa] px-4 py-3 text-sm text-[#2e3338]">
                     <input
                       type="checkbox"
                       checked={gpuShipSeparately}
@@ -487,7 +487,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
                 </div>
               )}
 
-              <div className="mt-7 border-t border-[#dce3ee] pt-5">
+              <div className="mt-5 border-t border-[#dce3ee] pt-4">
                 <button
                   type="button"
                   onClick={handleShare}
@@ -506,15 +506,15 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
             </div>
 
             {product.highlights.length > 0 && (
-              <section className="mt-8 border-t border-[#dce3ee] pt-7">
-                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Key Features</h2>
-                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              <section className="mt-6 border-t border-[#dce3ee] pt-5">
+                <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#2e3338]">Key Features</h2>
+                <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
                   {product.highlights.map((h) => (
-                    <li key={h} className="flex items-start gap-3 rounded-xl border border-[#dce3ee] bg-[#f8fafe] p-3">
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#5865F2]/10 text-[#5865F2]">
-                        <Icon icon={featureIcon(h)} className="h-4 w-4" aria-hidden="true" />
+                    <li key={h} className="flex items-start gap-2.5 rounded-xl border border-[#dce3ee] bg-[#f8fafe] px-3 py-2.5">
+                      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5865F2]/10 text-[#5865F2]">
+                        <Icon icon={featureIcon(h)} className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
-                      <span className="text-sm leading-relaxed text-[#5c5e66]">{h}</span>
+                      <span className="text-[13px] leading-relaxed text-[#5c5e66]">{h}</span>
                     </li>
                   ))}
                 </ul>
@@ -522,9 +522,9 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
             )}
 
             {product.description && (
-              <section className="mt-8 border-t border-[#dce3ee] pt-7">
-                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Overview</h2>
-                <p className="mt-3 text-sm leading-relaxed text-[#5c5e66]">{product.description}</p>
+              <section className="mt-6 border-t border-[#dce3ee] pt-5">
+                <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#2e3338]">Overview</h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#5c5e66]">{product.description}</p>
               </section>
             )}
           </div>
