@@ -302,7 +302,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
         </nav>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12 xl:gap-16">
-          <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <div className="min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:self-start lg:pr-1">
             <ProductGallery
               images={product.images}
               name={product.name}

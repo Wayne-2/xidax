@@ -38,10 +38,12 @@ export default function ImageLightbox({
 
     window.addEventListener("keydown", onKeyDown);
     document.body.style.overflow = "hidden";
+    document.documentElement.classList.add("lightbox-open");
 
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = "";
+      document.documentElement.classList.remove("lightbox-open");
     };
   }, [onClose, next, previous]);
 
@@ -52,18 +54,18 @@ export default function ImageLightbox({
       role="dialog"
       aria-modal="true"
       aria-label={`${alt} image preview`}
-      className="fixed inset-0 z-[100] flex flex-col bg-black/95"
+      className="fixed inset-0 z-[120] flex flex-col bg-black/96"
       onClick={onClose}
     >
-      <div className="flex shrink-0 items-center justify-between px-4 py-3 text-white sm:px-8">
-        <p className="truncate text-sm font-semibold">{alt}</p>
-        <div className="flex items-center gap-3">
+      <div className="relative z-20 flex shrink-0 items-center justify-between px-4 py-3 text-white sm:px-8">
+        <p className="min-w-0 truncate pr-4 text-sm font-semibold">{alt}</p>
+        <div className="flex shrink-0 items-center gap-3">
           <p className="text-xs text-white/60">{index + 1} / {total}</p>
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close preview"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 text-xl transition-colors hover:bg-white/10"
+            onClick={(event) => { event.stopPropagation(); onClose(); }}
+            aria-label="Close gallery"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/30 bg-black/50 text-xl text-white transition-colors hover:bg-white/15"
           >
             ✕
           </button>
