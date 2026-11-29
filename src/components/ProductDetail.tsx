@@ -261,7 +261,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
   }
 
   return (
-    <main className="relative flex-1 overflow-hidden">
+    <main className="relative flex-1">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-[#5c5e66]">
           <Link href="/" className="hover:text-[#5865F2]">Home</Link>
