@@ -396,62 +396,75 @@ export default function LaptopCatalogue({
                 >
                   {featured.tagline}
                 </p>
-                <p className="mt-3 text-sm leading-relaxed text-[#5c5e66]">
-                  {featured.description}
-                </p>
+                {featured.description ? (
+                  <p className="mt-3 text-sm leading-relaxed text-[#5c5e66]">
+                    {featured.description}
+                  </p>
+                ) : null}
 
-                <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-                  {featured.highlights.map((highlight, index) => (
-                    <li
-                      key={highlight}
-                      className={`flex items-start gap-2 text-xs leading-relaxed text-[#5c5e66] ${
-                        index > 1 ? "hidden sm:flex" : ""
+                {featured.highlights.length > 0 ? (
+                  <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {featured.highlights.map((highlight, index) => (
+                      <li
+                        key={highlight}
+                        className={`flex items-start gap-2 text-xs leading-relaxed text-[#5c5e66] ${
+                          index > 1 ? "hidden sm:flex" : ""
+                        }`}
+                      >
+                        <span
+                          className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center"
+                          style={{ color: featuredCategory.accent }}
+                        >
+                          <CheckIcon className="h-3 w-3" />
+                        </span>
+                        <span>{highlight}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                {featured.specs.length > 0 ? (
+                  <>
+                    <dl
+                      className={`mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-[#d2dbe8] bg-[#f8fafe] p-4 ${
+                        featuredSpecsOpen ? "grid" : "hidden lg:grid"
                       }`}
                     >
-                      <span
-                        className="mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center"
-                        style={{ color: featuredCategory.accent }}
-                      >
-                        <CheckIcon className="h-3 w-3" />
-                      </span>
-                      <span>{highlight}</span>
-                    </li>
-                  ))}
-                </ul>
+                      {featured.specs.map((spec) => (
+                        <div key={spec.label} className="min-w-0">
+                          <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">
+                            {spec.label}
+                          </dt>
+                          <dd className="mt-0.5 truncate text-xs font-semibold text-[#2e3338]">
+                            {spec.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
 
-                <dl
-                  className={`mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-[#d2dbe8] bg-[#f8fafe] p-4 ${
-                    featuredSpecsOpen ? "grid" : "hidden lg:grid"
-                  }`}
-                >
-                  {featured.specs.map((spec) => (
-                    <div key={spec.label} className="min-w-0">
-                      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">
-                        {spec.label}
-                      </dt>
-                      <dd className="mt-0.5 truncate text-xs font-semibold text-[#2e3338]">
-                        {spec.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-
-                <button
-                  type="button"
-                  onClick={() => setFeaturedSpecsOpen((open) => !open)}
-                  aria-expanded={featuredSpecsOpen}
-                  className="mt-3 inline-flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-[#d2dbe8] bg-[#f8fafe] text-xs font-semibold text-[#5865F2] transition-colors hover:border-[#5865F2]/50 lg:hidden"
-                >
-                  {featuredSpecsOpen ? "Hide full specs" : "Show full specs"}
-                  <ChevronRightIcon
-                    className={`h-3.5 w-3.5 transition-transform duration-300 ${
-                      featuredSpecsOpen ? "rotate-90" : ""
-                    }`}
-                  />
-                </button>
+                    <button
+                      type="button"
+                      onClick={() => setFeaturedSpecsOpen((open) => !open)}
+                      aria-expanded={featuredSpecsOpen}
+                      className="mt-3 inline-flex h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-[#d2dbe8] bg-[#f8fafe] text-xs font-semibold text-[#5865F2] transition-colors hover:border-[#5865F2]/50 lg:hidden"
+                    >
+                      {featuredSpecsOpen ? "Hide full specs" : "Show full specs"}
+                      <ChevronRightIcon
+                        className={`h-3.5 w-3.5 transition-transform duration-300 ${
+                          featuredSpecsOpen ? "rotate-90" : ""
+                        }`}
+                      />
+                    </button>
+                  </>
+                ) : null}
 
                 <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-6">
                   <div>
+                    {featured.originalPrice && featured.originalPrice > featured.price ? (
+                      <span className="mr-2 text-sm font-medium text-[#80848e] line-through">
+                        {formatMoney(featured.originalPrice)}
+                      </span>
+                    ) : null}
                     <span
                       className="text-3xl font-bold tracking-tight"
                       style={{ color: featuredCategory.accent }}

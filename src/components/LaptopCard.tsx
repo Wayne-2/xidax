@@ -97,20 +97,28 @@ export default function LaptopCard({
         <Link href={`/laptops/${laptop.id}`} className="block text-xl font-bold tracking-tight text-[#2e3338] transition-colors hover:text-[#5865F2]">
           {laptop.name}
         </Link>
-        <p className="mt-1 text-sm font-medium" style={{ color: accent }}>
-          {laptop.tagline}
-        </p>
-        <p className="mt-3 text-sm leading-relaxed text-[#5c5e66]">
-          {laptop.description}
-        </p>
+        {laptop.tagline ? (
+          <p className="mt-1 text-sm font-medium" style={{ color: accent }}>
+            {laptop.tagline}
+          </p>
+        ) : null}
+        {laptop.description ? (
+          <p className="mt-3 text-sm leading-relaxed text-[#5c5e66]">
+            {laptop.description}
+          </p>
+        ) : null}
 
-        <SpecList items={laptop.highlights} columns className="mt-4" />
+        {laptop.highlights.length > 0 ? (
+          <SpecList items={laptop.highlights} columns className="mt-4" />
+        ) : null}
 
-        <SpecList
-          items={laptop.specs.map((spec) => `${spec.label}: ${spec.value}`)}
-          columns
-          className="mt-5 rounded-xl border border-[#d2dbe8] bg-[#f8fafe] p-4"
-        />
+        {laptop.specs.length > 0 ? (
+          <SpecList
+            items={laptop.specs.map((spec) => `${spec.label}: ${spec.value}`)}
+            columns
+            className="mt-5 rounded-xl border border-[#d2dbe8] bg-[#f8fafe] p-4"
+          />
+        ) : null}
 
         </div>
       </ExpandableContent>
@@ -127,6 +135,11 @@ export default function LaptopCard({
       <div className="shrink-0 p-6 pt-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
+            {laptop.originalPrice && laptop.originalPrice > laptop.price ? (
+              <span className="mr-2 text-sm font-medium text-[#80848e] line-through">
+                {formatMoney(laptop.originalPrice)}
+              </span>
+            ) : null}
             <span
               className="text-2xl font-bold tracking-tight"
               style={{ color: accent }}

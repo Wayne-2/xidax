@@ -23,6 +23,7 @@ export type Laptop = {
   tagline: string;
   description: string;
   price: number;
+  originalPrice?: number;
   badge?: string;
   stock: "in-stock" | "built-in-order";
   specs: LaptopSpec[];
