@@ -9,6 +9,7 @@ import LaptopCatalogue from "@/components/LaptopCatalogue";
 import Money from "@/components/Money";
 import { laptopCategories, type Laptop, type LaptopCategoryId } from "@/data/laptops";
 import { resolveImageUrl, resolveImageUrls } from "@/lib/image-url";
+import { fetchCatalogJson } from "@/lib/catalog-cache";
 
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_BASE_URL ||
@@ -201,12 +202,9 @@ export default function LiveLaptopCatalogue() {
 
     async function load() {
       try {
-        const response = await fetch(`${API_BASE}/api/laptops`);
-        if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`);
-
-        const payload = (await response.json()) as {
+        const payload = await fetchCatalogJson<{
           items?: { id?: string; data?: Record<string, unknown> }[];
-        };
+        }>(`${API_BASE}/api/laptops`);
 
         if (cancelled) return;
 

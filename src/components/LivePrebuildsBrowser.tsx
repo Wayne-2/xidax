@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { fetchCatalogJson } from "@/lib/catalog-cache";
 import { resolveImageUrls, resolveImageUrl } from "@/lib/image-url";
 
 
@@ -22,10 +23,7 @@ export default function LivePrebuildsBrowser() {
 
     async function load() {
       try {
-        const response = await fetch(`${API_BASE}/api/products`);
-        if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`);
-
-        const payload = (await response.json()) as { products?: Product[] };
+        const payload = await fetchCatalogJson<{ products?: Product[] }>(`${API_BASE}/api/products`);
 
         if (!cancelled) {
           setProducts(

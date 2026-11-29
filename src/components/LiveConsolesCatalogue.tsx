@@ -9,6 +9,7 @@ import MonitorsBrowser from "@/components/MonitorsBrowser";
 import Money from "@/components/Money";
 import { consoleCategories, type Console, type ConsoleCategoryId } from "@/data/consoles";
 import { resolveImageUrl, resolveImageUrls } from "@/lib/image-url";
+import { fetchCatalogJson } from "@/lib/catalog-cache";
 
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_BASE_URL ||
@@ -134,9 +135,7 @@ export default function LiveConsolesCatalogue() {
     let cancelled = false;
     async function load() {
       try {
-        const response = await fetch(`${API_BASE}/api/consoles`);
-        if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`);
-        const payload = (await response.json()) as { items?: { id?: string; data?: Record<string, unknown> }[] };
+        const payload = await fetchCatalogJson<{ items?: { id?: string; data?: Record<string, unknown> }[] }>(`${API_BASE}/api/consoles`);
         if (cancelled) return;
         const normalized = (payload.items ?? []).map(normalizeMonitor).filter((item): item is Console => Boolean(item));
         setItems(normalized);

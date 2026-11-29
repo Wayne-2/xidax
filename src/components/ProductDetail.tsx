@@ -15,6 +15,7 @@ import SpecTagIcon from "@/components/SpecTagIcon";
 
 addCollection(mdiIcons);
 import { validateProductPromo } from "@/lib/api";
+import { fetchCatalogJson } from "@/lib/catalog-cache";
 import { resolveImageUrls, resolveImageUrl } from "@/lib/image-url";
 import {
   cartItemFromConsole,
@@ -82,7 +83,6 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
   const [quantity, setQuantity] = useState(1);
   const [gpuShipSeparately, setGpuShipSeparately] = useState(true);
   const [adding, setAdding] = useState(false);
-  const [shareFeedback, setShareFeedback] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -93,13 +93,9 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
 
       try {
         const endpoint = kind === "prebuilds" ? "products" : kind;
-        const response = await fetch(
+        const payload = await fetchCatalogJson<Record<string, unknown>>(
           `${API_BASE}/api/${endpoint}/${encodeURIComponent(id)}`
         );
-
-        if (!response.ok) throw new Error("Product not found.");
-
-        const payload = (await response.json()) as Record<string, unknown>;
         const rawItem = payload.item as { id?: unknown; data?: Record<string, unknown> } | undefined;
         const raw =
           kind === "prebuilds"
@@ -234,32 +230,6 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
     }
   }
 
-  async function handleShare() {
-    const url = window.location.href;
-    const title = product?.name ?? "Product";
-    try {
-      if (navigator.share) {
-        await navigator.share({ title, url });
-        setShareFeedback("Shared.");
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setShareFeedback("Link copied.");
-      toast.success("Product link copied.");
-    } catch (err) {
-      if ((err as Error).name === "AbortError") return;
-      try {
-        await navigator.clipboard.writeText(url);
-        setShareFeedback("Link copied.");
-        toast.success("Product link copied.");
-      } catch {
-        setShareFeedback("Could not share link.");
-        toast.error("Could not share this product.");
-      }
-    } finally {
-      window.setTimeout(() => setShareFeedback(""), 2500);
-    }
-  }
 
   function handleAddToCart() {
     if (isOutOfStock || adding) return;
@@ -487,22 +457,6 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
                 </div>
               )}
 
-              <div className="mt-5 border-t border-[#dce3ee] pt-4">
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#5c5e66] transition-colors hover:text-[#5865F2]"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-                    <circle cx="18" cy="5" r="3" />
-                    <circle cx="6" cy="12" r="3" />
-                    <circle cx="18" cy="19" r="3" />
-                    <path d="m8.6 13.5 6.8 4m0-11-6.8 4" />
-                  </svg>
-                  Share product
-                </button>
-                {shareFeedback && <p className="mt-2 text-xs font-medium text-[#15803D]">{shareFeedback}</p>}
-              </div>
             </div>
 
             {product.highlights.length > 0 && (

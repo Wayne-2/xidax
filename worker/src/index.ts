@@ -121,13 +121,18 @@ function jsonWithCors(
   payload: unknown,
   request: Request,
   env: Env,
-  status = 200
+  status = 200,
+  cacheControl?: string
 ) {
   const response = json(payload, status);
   const headers = new Headers(response.headers);
 
   for (const [key, value] of Object.entries(corsHeaders(request, env))) {
     headers.set(key, value);
+  }
+
+  if (cacheControl) {
+    headers.set("cache-control", cacheControl);
   }
 
   return new Response(response.body, {
@@ -778,7 +783,7 @@ const worker = {
 
       if (request.method === "GET" && path === "/api/products") {
         const products = await listPublishedProducts(env);
-        return jsonWithCors({ products }, request, env);
+        return jsonWithCors({ products }, request, env, 200, "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
       }
 
       const publicProductMatch = path.match(/^\/api\/products\/([^/]+)$/);
@@ -790,7 +795,7 @@ const worker = {
           return jsonWithCors({ error: "Product not found." }, request, env, 404);
         }
 
-        return jsonWithCors({ product }, request, env);
+        return jsonWithCors({ product }, request, env, 200, "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
       }
 
       const imageMatch = path.match(/^\/api\/images\/(.+)$/);
@@ -843,7 +848,7 @@ const worker = {
       if (request.method === "GET" && publicCatalogMatch) {
         const kind = publicCatalogMatch[1] as CatalogKind;
         const items = await listCatalogItems(env, kind, true);
-        return jsonWithCors({ items }, request, env);
+        return jsonWithCors({ items }, request, env, 200, "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
       }
 
       const publicCatalogItemMatch = path.match(
@@ -858,7 +863,7 @@ const worker = {
           return jsonWithCors({ error: "Product not found." }, request, env, 404);
         }
 
-        return jsonWithCors({ item }, request, env);
+        return jsonWithCors({ item }, request, env, 200, "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
       }
 
       if (request.method === "POST" && path === "/api/promo/validate") {
@@ -884,7 +889,7 @@ const worker = {
 
       if (request.method === "GET" && path === "/api/site-config") {
         const supportEmail = await getSupportEmail(env);
-        return jsonWithCors({ supportEmail }, request, env);
+        return jsonWithCors({ supportEmail }, request, env, 200, "public, max-age=300, s-maxage=600, stale-while-revalidate=86400");
       }
 
       if (path.startsWith("/api/admin/")) {
