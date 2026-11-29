@@ -302,7 +302,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
         </nav>
 
         <div className="mt-8 grid gap-8 lg:grid-cols-2 lg:gap-12 xl:gap-16">
-          <div className="min-w-0">
+          <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
             <ProductGallery
               images={product.images}
               name={product.name}
@@ -361,145 +361,6 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
               )}
             </div>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <div className="inline-flex h-12 items-center self-start rounded-full border border-[#d2dbe8] bg-white">
-                <button
-                  type="button"
-                  onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-                  disabled={safeQuantity <= 1 || isOutOfStock}
-                  aria-label="Decrease quantity"
-                  className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold text-[#5c5e66] transition-colors hover:text-[#2e3338] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  −
-                </button>
-                <span className="w-10 text-center text-sm font-semibold text-[#2e3338]">{safeQuantity}</span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((current) => Math.min(99, current + 1))}
-                  disabled={safeQuantity >= 99 || isOutOfStock}
-                  aria-label="Increase quantity"
-                  className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold text-[#5c5e66] transition-colors hover:text-[#2e3338] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  +
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={isOutOfStock || adding}
-                className="shimmer inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#5865F2] px-6 text-sm font-semibold text-white shadow-[0_12px_30px_-12px_rgba(88,101,242,0.65)] transition-all hover:bg-[#4752C4] active:translate-y-px disabled:cursor-not-allowed disabled:bg-[#9aa3b2] disabled:shadow-none"
-              >
-                {isOutOfStock ? "Out of stock" : inCart ? "Add another to cart" : adding ? "Adding…" : "Add to Cart"}
-                {!isOutOfStock && !adding && <ArrowIcon className="h-4 w-4" />}
-              </button>
-            </div>
-
-            {inCart && cartLine && (
-              <p className="mt-3 flex items-center gap-2 text-sm text-[#5c5e66]">
-                <CheckIcon className="h-4 w-4 text-[#15803D]" />
-                <span>
-                  {cartLine.quantity} in cart.{" "}
-                  <Link href="/cart" className="font-semibold text-[#5865F2] hover:text-[#4752C4]">
-                    View cart
-                  </Link>
-                </span>
-              </p>
-            )}
-
-            <form onSubmit={handleApplyPromo} className="mt-6">
-              <label
-                htmlFor="product-promo"
-                className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#80848e]"
-              >
-                Promo code
-              </label>
-              <div className="mt-2 flex gap-2">
-                <input
-                  id="product-promo"
-                  value={promoInput}
-                  onChange={(event) => setPromoInput(event.target.value)}
-                  placeholder="PCM-XXXXXX"
-                  disabled={applyingPromo}
-                  className="h-11 flex-1 rounded-xl border border-[#d2dbe8] bg-white px-3.5 text-sm text-[#2e3338] outline-none transition-colors placeholder:text-[#80848e] focus:border-[#5865F2]"
-                />
-                <button
-                  type="submit"
-                  disabled={applyingPromo || !promoInput.trim()}
-                  className="inline-flex h-11 items-center rounded-xl border border-[#d2dbe8] bg-[#f8fafe] px-4 text-sm font-semibold text-[#2e3338] transition-colors hover:border-[#5865F2]/50 hover:text-[#5865F2] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {applyingPromo ? "Applying…" : "Apply"}
-                </button>
-              </div>
-              {promoError ? (
-                <p className="mt-2 text-xs text-[#B91C1C]">{promoError}</p>
-              ) : appliedPromo ? (
-                <p className="mt-2 text-xs font-semibold text-[#15803D]">
-                  Promo {appliedPromo.code} applied — saving {Math.round(appliedPromo.rate * 100)}%.
-                </p>
-              ) : null}
-            </form>
-
-            {kind === "prebuilds" && (
-              <div className="mt-5">
-                <label className="flex items-start gap-3 rounded-2xl border border-[#d2dbe8] bg-[#f0f4fa] p-4 text-sm text-[#2e3338]">
-                  <input
-                    type="checkbox"
-                    checked={gpuShipSeparately}
-                    onChange={(e) => setGpuShipSeparately(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-[#d2dbe8] text-[#5865F2]"
-                  />
-                  <span>
-                    <span className="block font-semibold">Ship my GPU separately (uninstalled)</span>
-                    <span className="mt-1 block text-[#5c5e66]">Checked by default for safer transit.</span>
-                  </span>
-                </label>
-                {gpuShipSeparately && (
-                  <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-[#d2dbe8] bg-[#f8fafe] p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-[#5c5e66]">
-                      The graphics card ships outside the case for safer delivery.
-                    </p>
-                    <Link href={`/install?product=${product.id}`} className="shrink-0 text-sm font-semibold text-[#5865F2] transition-colors hover:text-[#4752C4]">
-                      Installation guide
-                    </Link>
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="mt-7 border-t border-[#dce3ee] pt-5">
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#5c5e66] transition-colors hover:text-[#5865F2]"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-                  <circle cx="18" cy="5" r="3" />
-                  <circle cx="6" cy="12" r="3" />
-                  <circle cx="18" cy="19" r="3" />
-                  <path d="m8.6 13.5 6.8 4m0-11-6.8 4" />
-                </svg>
-                Share product
-              </button>
-              {shareFeedback && <p className="mt-2 text-xs font-medium text-[#15803D]">{shareFeedback}</p>}
-            </div>
-
-            {product.highlights.length > 0 && (
-              <section className="mt-8 border-t border-[#dce3ee] pt-7">
-                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Key Features</h2>
-                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {product.highlights.map((h) => (
-                    <li key={h} className="flex items-start gap-3 rounded-xl border border-[#dce3ee] bg-[#f8fafe] p-3">
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#5865F2]/10 text-[#5865F2]">
-                        <Icon icon={featureIcon(h)} className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <span className="text-sm leading-relaxed text-[#5c5e66]">{h}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
             {product.specs.length > 0 && (
               <section className="mt-8 border-t border-[#dce3ee] pt-7">
                 <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Specifications</h2>
@@ -516,6 +377,147 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
                     </div>
                   ))}
                 </dl>
+              </section>
+            )}
+
+            <div className="mt-8 border-t border-[#dce3ee] pt-7">
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <div className="inline-flex h-12 items-center self-start rounded-full border border-[#d2dbe8] bg-white">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+                    disabled={safeQuantity <= 1 || isOutOfStock}
+                    aria-label="Decrease quantity"
+                    className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold text-[#5c5e66] transition-colors hover:text-[#2e3338] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    −
+                  </button>
+                  <span className="w-10 text-center text-sm font-semibold text-[#2e3338]">{safeQuantity}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((current) => Math.min(99, current + 1))}
+                    disabled={safeQuantity >= 99 || isOutOfStock}
+                    aria-label="Increase quantity"
+                    className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold text-[#5c5e66] transition-colors hover:text-[#2e3338] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={isOutOfStock || adding}
+                  className="shimmer inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#5865F2] px-6 text-sm font-semibold text-white shadow-[0_12px_30px_-12px_rgba(88,101,242,0.65)] transition-all hover:bg-[#4752C4] active:translate-y-px disabled:cursor-not-allowed disabled:bg-[#9aa3b2] disabled:shadow-none"
+                >
+                  {isOutOfStock ? "Out of stock" : inCart ? "Add another to cart" : adding ? "Adding…" : "Add to Cart"}
+                  {!isOutOfStock && !adding && <ArrowIcon className="h-4 w-4" />}
+                </button>
+              </div>
+
+              {inCart && cartLine && (
+                <p className="mt-3 flex items-center gap-2 text-sm text-[#5c5e66]">
+                  <CheckIcon className="h-4 w-4 text-[#15803D]" />
+                  <span>
+                    {cartLine.quantity} in cart.{" "}
+                    <Link href="/cart" className="font-semibold text-[#5865F2] hover:text-[#4752C4]">
+                      View cart
+                    </Link>
+                  </span>
+                </p>
+              )}
+
+              <form onSubmit={handleApplyPromo} className="mt-6">
+                <label
+                  htmlFor="product-promo"
+                  className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#80848e]"
+                >
+                  Promo code
+                </label>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    id="product-promo"
+                    value={promoInput}
+                    onChange={(event) => setPromoInput(event.target.value)}
+                    placeholder="PCM-XXXXXX"
+                    disabled={applyingPromo}
+                    className="h-11 flex-1 rounded-xl border border-[#d2dbe8] bg-white px-3.5 text-sm text-[#2e3338] outline-none transition-colors placeholder:text-[#80848e] focus:border-[#5865F2]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={applyingPromo || !promoInput.trim()}
+                    className="inline-flex h-11 items-center rounded-xl border border-[#d2dbe8] bg-[#f8fafe] px-4 text-sm font-semibold text-[#2e3338] transition-colors hover:border-[#5865F2]/50 hover:text-[#5865F2] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {applyingPromo ? "Applying…" : "Apply"}
+                  </button>
+                </div>
+                {promoError ? (
+                  <p className="mt-2 text-xs text-[#B91C1C]">{promoError}</p>
+                ) : appliedPromo ? (
+                  <p className="mt-2 text-xs font-semibold text-[#15803D]">
+                    Promo {appliedPromo.code} applied — saving {Math.round(appliedPromo.rate * 100)}%.
+                  </p>
+                ) : null}
+              </form>
+
+              {kind === "prebuilds" && (
+                <div className="mt-5">
+                  <label className="flex items-start gap-3 rounded-2xl border border-[#d2dbe8] bg-[#f0f4fa] p-4 text-sm text-[#2e3338]">
+                    <input
+                      type="checkbox"
+                      checked={gpuShipSeparately}
+                      onChange={(e) => setGpuShipSeparately(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded border-[#d2dbe8] text-[#5865F2]"
+                    />
+                    <span>
+                      <span className="block font-semibold">Ship my GPU separately (uninstalled)</span>
+                      <span className="mt-1 block text-[#5c5e66]">Checked by default for safer transit.</span>
+                    </span>
+                  </label>
+                  {gpuShipSeparately && (
+                    <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-[#d2dbe8] bg-[#f8fafe] p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-sm text-[#5c5e66]">
+                        The graphics card ships outside the case for safer delivery.
+                      </p>
+                      <Link href={`/install?product=${product.id}`} className="shrink-0 text-sm font-semibold text-[#5865F2] transition-colors hover:text-[#4752C4]">
+                        Installation guide
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-7 border-t border-[#dce3ee] pt-5">
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#5c5e66] transition-colors hover:text-[#5865F2]"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                    <circle cx="18" cy="5" r="3" />
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="19" r="3" />
+                    <path d="m8.6 13.5 6.8 4m0-11-6.8 4" />
+                  </svg>
+                  Share product
+                </button>
+                {shareFeedback && <p className="mt-2 text-xs font-medium text-[#15803D]">{shareFeedback}</p>}
+              </div>
+            </div>
+
+            {product.highlights.length > 0 && (
+              <section className="mt-8 border-t border-[#dce3ee] pt-7">
+                <h2 className="text-lg font-bold tracking-tight text-[#2e3338]">Key Features</h2>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {product.highlights.map((h) => (
+                    <li key={h} className="flex items-start gap-3 rounded-xl border border-[#dce3ee] bg-[#f8fafe] p-3">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#5865F2]/10 text-[#5865F2]">
+                        <Icon icon={featureIcon(h)} className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="text-sm leading-relaxed text-[#5c5e66]">{h}</span>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
 

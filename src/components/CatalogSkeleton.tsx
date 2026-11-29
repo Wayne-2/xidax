@@ -130,17 +130,23 @@ export function MonitorsCatalogueSkeleton({ cards = 6 }: { cards?: number }) {
   return (
     <section className="border-t border-[#dce3ee] bg-[#f0f4fa]" aria-busy="true" aria-label="Loading products">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-16">
-        <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8 xl:gap-10">
-          <div className="hidden lg:block"><SidebarSkeleton /></div>
-          <div className="min-w-0">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <Block className="h-5 w-24" />
-              <Block className="h-10 w-44 rounded-lg" />
-            </div>
-            <div className="mt-5 grid grid-cols-1 items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: cards }).map((_, i) => <MonitorCardSkeleton key={i} />)}
-            </div>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <Block className="h-5 w-24" />
+          <div className="flex flex-wrap gap-2">
+            <Block className="h-10 w-16 rounded-full" />
+            <Block className="h-10 w-24 rounded-full" />
+            <Block className="h-10 w-24 rounded-full" />
+            <Block className="h-10 w-44 rounded-lg sm:ml-auto" />
           </div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Block className="h-8 w-24 rounded-full" />
+          <Block className="h-8 w-28 rounded-full" />
+          <Block className="h-8 w-24 rounded-full" />
+          <Block className="h-8 w-28 rounded-full" />
+        </div>
+        <div className="mt-6 grid grid-cols-1 items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: cards }).map((_, i) => <MonitorCardSkeleton key={i} />)}
         </div>
       </div>
     </section>
