@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CheckIcon } from "@/components/BuildIcons";
 import CatalogEmptyState from "@/components/CatalogEmptyState";
+import CatalogSkeleton from "@/components/CatalogSkeleton";
 import LaptopCatalogue from "@/components/LaptopCatalogue";
 import Money from "@/components/Money";
 import { laptopCategories, type Laptop, type LaptopCategoryId } from "@/data/laptops";
@@ -250,11 +251,7 @@ export default function LiveLaptopCatalogue() {
       />
 
       {items === null ? (
-        <section className="bg-[#f0f4fa] py-10">
-          <div className="mx-auto max-w-7xl px-4 text-sm text-[#5c5e66] sm:px-6 lg:px-8">
-            Loading laptops…
-          </div>
-        </section>
+        <CatalogSkeleton cards={4} />
       ) : !featured ? (
         <CatalogEmptyState category="laptop" />
       ) : (

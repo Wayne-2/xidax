@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { resolveImageUrls, resolveImageUrl } from "@/lib/image-url";
 
 
+import CatalogSkeleton from "@/components/CatalogSkeleton";
 import PrebuildsBrowser from "@/components/PrebuildsBrowser";
 import type { Product } from "@/lib/admin-api";
 
@@ -53,15 +54,8 @@ export default function LivePrebuildsBrowser() {
     };
   }, []);
 
-  // While loading, render nothing to avoid a flash of the old catalogue.
   if (products === null) {
-    return (
-      <section className="bg-[#f0f4fa] py-10 sm:py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <p className="text-sm text-[#5c5e66]">Loading builds…</p>
-        </div>
-      </section>
-    );
+    return <CatalogSkeleton cards={6} gridClassName="sm:grid-cols-2 xl:grid-cols-3" />;
   }
 
   return <PrebuildsBrowser products={products} />;

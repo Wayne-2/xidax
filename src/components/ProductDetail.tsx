@@ -138,9 +138,19 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="h-8 w-48 animate-pulse rounded bg-[#dce3ee]" />
-        <div className="mt-6 aspect-[4/3] max-w-2xl animate-pulse rounded-2xl bg-[#dce3ee]" />
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8" aria-busy="true" aria-label="Loading product">
+        <div className="h-4 w-56 animate-pulse rounded bg-[#dce3ee]" />
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+          <div className="aspect-[4/3] animate-pulse rounded-2xl bg-[#dce3ee]" />
+          <div className="space-y-4">
+            <div className="h-4 w-28 animate-pulse rounded bg-[#dce3ee]" />
+            <div className="h-10 w-3/4 animate-pulse rounded bg-[#dce3ee]" />
+            <div className="h-5 w-1/2 animate-pulse rounded bg-[#dce3ee]" />
+            <div className="h-24 animate-pulse rounded-xl bg-[#dce3ee]" />
+            <div className="h-12 animate-pulse rounded-xl bg-[#dce3ee]" />
+            <div className="h-48 animate-pulse rounded-xl bg-[#dce3ee]" />
+          </div>
+        </div>
       </div>
     );
   }

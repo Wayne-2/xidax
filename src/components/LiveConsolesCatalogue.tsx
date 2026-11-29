@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { resolveImageUrls, resolveImageUrl } from "@/lib/image-url";
-import MonitorsBrowser from "@/components/MonitorsBrowser";
 import CatalogEmptyState from "@/components/CatalogEmptyState";
+import CatalogSkeleton from "@/components/CatalogSkeleton";
+import MonitorsBrowser from "@/components/MonitorsBrowser";
 import { consoleCategories, type Console } from "@/data/consoles";
 
 const API_BASE = (
@@ -51,15 +52,7 @@ export default function LiveConsolesCatalogue() {
   }, []);
 
   if (items === null) {
-    return (
-      <section className="bg-[#f0f4fa] py-10 sm:py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[28rem] animate-pulse rounded-3xl bg-[#dce3ee]" />)}
-          </div>
-        </div>
-      </section>
-    );
+    return <CatalogSkeleton cards={6} gridClassName="sm:grid-cols-2 xl:grid-cols-3" />;
   }
 
   if (items.length === 0) return <CatalogEmptyState category="monitor" />;

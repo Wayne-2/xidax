@@ -29,14 +29,14 @@ function ChevronRightIcon() {
 
 export default function Catalogue() {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [builds, setBuilds] = useState<Prebuild[]>([]);
+  const [builds, setBuilds] = useState<Prebuild[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       try {
         const res = await fetch(`${API_BASE}/api/products`);
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`Catalog request failed: ${res.status}`);
         const payload = (await res.json()) as { products?: Array<Record<string, unknown>> };
         if (cancelled) return;
         const mapped = (payload.products ?? []).slice(0, 2).map((p) => ({
@@ -55,7 +55,9 @@ export default function Catalogue() {
           promoEnabled: Boolean(p.promoEnabled),
         }));
         setBuilds(mapped);
-      } catch {}
+      } catch {
+        if (!cancelled) setBuilds([]);
+      }
     }
     void load();
     return () => { cancelled = true; };
@@ -101,11 +103,29 @@ export default function Catalogue() {
         </div>
 
         <div ref={trackRef} className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {builds.map((build, index) => (
-            <div key={build.id} data-card data-reveal="blur" style={{ animationDelay: `${index * 120}ms` }} className="w-[85%] shrink-0 snap-start sm:w-[47%] lg:w-[31.5%]">
-              <PrebuildCard product={build} />
-            </div>
-          ))}
+          {builds === null
+            ? Array.from({ length: 2 }).map((_, i) => (
+                <div key={`skel-${i}`} data-card className="w-[85%] shrink-0 snap-start sm:w-[47%] lg:w-[31.5%]">
+                  <div className="overflow-hidden rounded-2xl border border-[#dce3ee] bg-[#eaf0f8] shadow-card" aria-hidden="true">
+                    <div className="aspect-[16/10] animate-pulse bg-[#dce3ee]" />
+                    <div className="space-y-3 p-5">
+                      <div className="h-3 w-24 animate-pulse rounded-full bg-[#dce3ee]" />
+                      <div className="h-6 w-3/4 animate-pulse rounded-xl bg-[#dce3ee]" />
+                      <div className="h-4 w-full animate-pulse rounded-xl bg-[#dce3ee]" />
+                      <div className="h-4 w-5/6 animate-pulse rounded-xl bg-[#dce3ee]" />
+                      <div className="flex justify-between pt-3">
+                        <div className="h-8 w-28 animate-pulse rounded-xl bg-[#dce3ee]" />
+                        <div className="h-11 w-32 animate-pulse rounded-lg bg-[#dce3ee]" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            : builds.map((build, index) => (
+                <div key={build.id} data-card data-reveal="blur" style={{ animationDelay: `${index * 120}ms` }} className="w-[85%] shrink-0 snap-start sm:w-[47%] lg:w-[31.5%]">
+                  <PrebuildCard product={build} />
+                </div>
+              ))}
 
           <Link href="/prebuilds" data-card data-reveal="blur" style={{ animationDelay: "240ms" }} className="group relative flex w-[85%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-[#dce3ee] bg-[#eaf0f8] p-6 shadow-card transition-colors hover:border-[#5865F2]/60 sm:w-[47%] lg:w-[31.5%] hover:shadow-card-hover">
             <div className="absolute inset-0" aria-hidden="true" style={{ backgroundImage: "linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px)", backgroundSize: "32px 32px" }} />
