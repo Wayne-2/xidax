@@ -52,13 +52,10 @@ export default function LiveConsolesCatalogue() {
 
   if (items === null) {
     return (
-      <section className="bg-[#f0f4fa] py-10">
+      <section className="bg-[#f0f4fa] py-10 sm:py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-            <div className="hidden h-96 animate-pulse rounded-2xl bg-[#dce3ee] lg:block" />
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-96 animate-pulse rounded-2xl bg-[#dce3ee]" />)}
-            </div>
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[28rem] animate-pulse rounded-3xl bg-[#dce3ee]" />)}
           </div>
         </div>
       </section>
