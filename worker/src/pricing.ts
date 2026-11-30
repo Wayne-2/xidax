@@ -20,7 +20,7 @@ export type RecomputedTotals = {
 };
 
 export function parseLineId(id: string): { kind: string; productId: string } | null {
-  const match = id.match(/^(prebuild|laptop|console)-(.+)$/);
+  const match = id.match(/^(prebuild|laptop|console|custom)-(.+)$/);
 
   if (!match) return null;
 
@@ -37,12 +37,35 @@ const LEGACY_FEATURED_PRICES: Record<string, number> = {
   "geforce-legendary-amd": 1999.99,
 };
 
+export type CheckoutPrincipal = { id: string; email: string };
+
 /** Looks up the authoritative unit price of a catalog item in D1. */
 async function lookupPrice(
   env: Env,
   kind: string,
-  productId: string
+  productId: string,
+  principal?: CheckoutPrincipal
 ): Promise<number | null> {
+  if (kind === "custom") {
+    if (!principal) return null;
+
+    const row = await env.DB.prepare(
+      `SELECT quote_amount
+         FROM custom_build_requests
+        WHERE id = ?1
+          AND quote_amount IS NOT NULL
+          AND (
+            user_id = ?2
+            OR (user_id IS NULL AND LOWER(email) = ?3)
+          )`
+    )
+      .bind(productId, principal.id, principal.email.toLowerCase())
+      .first<{ quote_amount: number }>();
+
+    const price = Number(row?.quote_amount);
+    return Number.isFinite(price) && price > 0 ? price : null;
+  }
+
   if (kind === "prebuild") {
     const row = await env.DB.prepare(
       "SELECT price FROM products WHERE id = ?1 AND published = 1"
@@ -78,7 +101,8 @@ async function lookupPrice(
  */
 export async function recomputeCheckoutTotals(
   env: Env,
-  lines: CheckoutLine[]
+  lines: CheckoutLine[],
+  principal?: CheckoutPrincipal
 ): Promise<RecomputedTotals | { error: string }> {
   if (!Array.isArray(lines) || lines.length === 0) {
     return { error: "Your cart is empty." };
@@ -100,7 +124,7 @@ export async function recomputeCheckoutTotals(
       return { error: "Invalid item quantity." };
     }
 
-    const unitPrice = await lookupPrice(env, parsed.kind, parsed.productId);
+    const unitPrice = await lookupPrice(env, parsed.kind, parsed.productId, principal);
 
     if (unitPrice === null || !Number.isFinite(unitPrice) || unitPrice <= 0) {
       return { error: "One of the items in your cart is no longer available." };

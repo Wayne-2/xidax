@@ -24,7 +24,12 @@ export async function createPromoCode(env: Env, input: Record<string, unknown>) 
   const now = new Date().toISOString(); const id = crypto.randomUUID();
   try {
     await env.DB.prepare(`INSERT INTO promo_codes (id,code,discount,active,starts_at,expires_at,description,created_at,updated_at) VALUES (?1,?2,?3,1,?4,?5,?6,?7,?7)`).bind(id,code,discount,startsAt,expiresAt,description,now).run();
-  } catch { return { ok:false as const, status:409, error:"That promo code already exists." }; }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error ?? "");
+    const duplicate = /unique|already exists|constraint failed/i.test(message);
+    if (duplicate) return { ok:false as const, status:409, error:"That promo code already exists." };
+    return { ok:false as const, status:500, error: message || "Could not create promo." };
+  }
   const r = await env.DB.prepare(`SELECT * FROM promo_codes WHERE id=?1`).bind(id).first<Row>();
   return { ok:true as const, promo: row(r!) };
 }

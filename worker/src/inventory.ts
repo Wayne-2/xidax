@@ -9,7 +9,7 @@ export type StockLine = {
 };
 
 type ParsedLine = {
-  kind: "prebuild" | "laptop" | "console";
+  kind: "prebuild" | "laptop" | "console" | "custom";
   productId: string;
   quantity: number;
   name?: string | null;
@@ -18,7 +18,7 @@ type ParsedLine = {
 const BUILT_TO_ORDER = new Set(["built-to-order", "built-in-order"]);
 
 function parseLineId(id: string): { kind: string; productId: string } | null {
-  const match = id.match(/^(prebuild|laptop|console)-(.+)$/);
+  const match = id.match(/^(prebuild|laptop|console|custom)-(.+)$/);
 
   if (!match) return null;
 
@@ -135,6 +135,8 @@ export async function checkLinesInStock(
   lines: StockLine[]
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   for (const line of aggregateLines(lines)) {
+    if (line.kind === "custom") continue;
+
     if (line.kind === "prebuild") {
       const product = await loadTrackedProduct(env, line.productId);
 
@@ -176,6 +178,8 @@ export async function decrementStockForLines(
   lines: StockLine[]
 ): Promise<void> {
   for (const line of aggregateLines(lines)) {
+    if (line.kind === "custom") continue;
+
     if (line.kind === "prebuild") {
       await env.DB.prepare(
         `UPDATE products

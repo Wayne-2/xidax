@@ -644,7 +644,7 @@ export async function createCheckout(
 
   const method = payload.method;
 
-  const priced = await recomputeCheckoutTotals(env, payload.lines);
+  const priced = await recomputeCheckoutTotals(env, payload.lines, { id: user.id, email: user.email });
 
   if ("error" in priced) {
     return { ok: false, status: 400, error: priced.error };
