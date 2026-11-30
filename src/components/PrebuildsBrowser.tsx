@@ -56,6 +56,16 @@ const stockOptions = [
   { value: "built-to-order", label: "Built to order" },
 ];
 
+const gpuOptions = [
+  { value: "all-nvidia", label: "All NVIDIA Graphics" },
+  { value: "all-amd", label: "All AMD Graphics" },
+  { value: "all-intel", label: "All Intel Graphics" },
+  { value: "nvidia-rtx-pro", label: "NVIDIA RTX Professional" },
+  { value: "nvidia-geforce-rtx", label: "(All NVIDIA GeForce RTX series)" },
+  { value: "amd-radeon", label: "(All AMD Radeon series)" },
+  { value: "intel-arc", label: "(All Intel ARC series)" },
+];
+
 const sortOptions: { value: SortKey; label: string }[] = [
   { value: "featured", label: "Featured" },
   { value: "price-asc", label: "Price: Low to High" },
