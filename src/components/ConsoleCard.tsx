@@ -69,24 +69,20 @@ export default function ConsoleCard({
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <ExpandableContent collapsedHeight={230} label="specs">
+        <ExpandableContent collapsedHeight={150} label="specs">
           <div className="space-y-2">
           <Link href={`/monitors/${consoleItem.id}`} className="block text-base font-semibold leading-snug text-[#2e3338] transition-colors hover:text-[#5865F2]">
               {consoleItem.name}
             </Link>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#5865F2]">
-            {consoleItem.tagline}
-          </p>
           <p className="text-sm leading-relaxed text-[#5c5e66]">
             {consoleItem.description}
           </p>
 
-          <SpecList items={consoleItem.highlights} columns className="pt-1" />
+          <SpecList items={consoleItem.highlights} className="pt-1" />
           </div>
 
           <SpecList
             items={consoleItem.specs.map((spec) => `${spec.label}: ${spec.value}`)}
-            columns
             className="pt-2"
           />
         </ExpandableContent>

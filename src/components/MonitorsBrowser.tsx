@@ -13,6 +13,8 @@ import ConsoleArtwork from "@/components/ConsoleArtwork";
 import { CartIcon } from "@/components/ConsoleIcons";
 import { CheckIcon } from "@/components/BuildIcons";
 import { CloseIcon } from "@/components/SupportIcons";
+import ExpandableContent from "@/components/ExpandableContent";
+import SpecList from "@/components/SpecList";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "name-asc";
 
@@ -59,12 +61,6 @@ function sortProducts(products: Console[], sort: SortKey): Console[] {
 }
 function discountPct(p: Console) {
   return p.originalPrice && p.originalPrice > p.price ? Math.round((1 - p.price / p.originalPrice) * 100) : 0;
-}
-function keySpecs(product: Console) {
-  const picks = ["Panel", "Refresh rate", "Response", "Resolution", "Size", "Colour"];
-  const byLabel = picks.map((label) => product.specs.find((s) => s.label.toLowerCase() === label.toLowerCase())?.value).filter((v): v is string => Boolean(v));
-  const fallback = product.specs.map((s) => s.value);
-  return [...byLabel, ...fallback].filter((v, i, arr) => arr.indexOf(v) === i).slice(0, 3);
 }
 
 type Props = { products: Console[]; categories: ConsoleCategory[] };
@@ -196,7 +192,6 @@ export default function MonitorsBrowser({ products, categories }: Props) {
                 const inCart = items.some((i) => i.productId === product.id);
                 const soldOut = isSoldOut(product.stock, product.stockCount);
                 const discount = discountPct(product);
-                const specs = keySpecs(product);
                 const image = product.images?.[0];
                 return (
                   <article key={product.id} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#dce3ee] bg-[#eaf0f8] shadow-card transition-colors hover:border-[#5865F2]/60 hover:shadow-card-hover">
@@ -218,11 +213,12 @@ export default function MonitorsBrowser({ products, categories }: Props) {
                       ) : null}
                     </Link>
                     <div className="flex flex-1 flex-col p-5">
-                      <Link href={`/monitors/${product.id}`} className="block text-base font-semibold leading-snug text-[#2e3338] transition-colors hover:text-[#5865F2]">{product.name}</Link>
-                      {product.tagline ? <p className="mt-1 text-sm font-medium text-[#5865F2]">{product.tagline}</p> : null}
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {specs.map((spec) => <span key={spec} className="rounded-full border border-[#dce3ee] bg-[#f8fafe] px-2.5 py-1 text-[11px] font-medium text-[#5c5e66]">{spec}</span>)}
-                      </div>
+                      <ExpandableContent collapsedHeight={150} label="specs">
+                        <div className="space-y-3">
+                          <Link href={`/monitors/${product.id}`} className="block text-base font-semibold leading-snug text-[#2e3338] transition-colors hover:text-[#5865F2]">{product.name}</Link>
+                          <SpecList items={product.specs.map((s) => `${s.label}: ${s.value}`)} className="pt-1" />
+                        </div>
+                      </ExpandableContent>
                       <div className="mt-auto pt-5">
                         <div className="flex items-baseline gap-2">
                           <span className="text-xl font-bold text-[#5865F2]">{formatMoney(product.price)}</span>

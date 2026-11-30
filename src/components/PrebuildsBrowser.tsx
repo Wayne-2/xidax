@@ -57,15 +57,99 @@ const stockOptions = [
   { value: "built-to-order", label: "Built to order" },
 ];
 
-const gpuOptions = [
+const gpuBroadOptions = [
   { value: "all-nvidia", label: "All NVIDIA Graphics" },
   { value: "all-amd", label: "All AMD Graphics" },
   { value: "all-intel", label: "All Intel Graphics" },
   { value: "nvidia-rtx-pro", label: "NVIDIA RTX Professional" },
-  { value: "nvidia-geforce-rtx", label: "(All NVIDIA GeForce RTX series)" },
-  { value: "amd-radeon", label: "(All AMD Radeon series)" },
-  { value: "intel-arc", label: "(All Intel ARC series)" },
 ];
+
+type GpuModel = { value: string; label: string; match: string };
+type GpuSeries = { id: string; label: string; models: GpuModel[] };
+
+function buildGpuSeries(id: string, label: string, models: string[]): GpuSeries {
+  return {
+    id,
+    label,
+    models: models.map((model) => ({
+      value: `${id}:${model.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+      label: model,
+      match: model,
+    })),
+  };
+}
+
+const gpuSeries: GpuSeries[] = [
+  buildGpuSeries("nvidia-geforce-rtx", "NVIDIA GeForce RTX", [
+    "RTX 5090",
+    "RTX 5080",
+    "RTX 5070 Ti",
+    "RTX 5070",
+    "RTX 5060 Ti",
+    "RTX 5060",
+    "RTX 4090",
+    "RTX 4080 SUPER",
+    "RTX 4080",
+    "RTX 4070 Ti SUPER",
+    "RTX 4070 Ti",
+    "RTX 4070 SUPER",
+    "RTX 4070",
+    "RTX 4060 Ti",
+    "RTX 4060",
+    "RTX 3090 Ti",
+    "RTX 3090",
+    "RTX 3080 Ti",
+    "RTX 3080",
+    "RTX 3070 Ti",
+    "RTX 3070",
+    "RTX 3060 Ti",
+    "RTX 3060",
+    "RTX 3050",
+    "RTX 2080 Ti",
+    "RTX 2080 SUPER",
+    "RTX 2080",
+    "RTX 2070 SUPER",
+    "RTX 2070",
+    "RTX 2060 SUPER",
+    "RTX 2060",
+  ]),
+  buildGpuSeries("amd-radeon", "AMD Radeon", [
+    "RX 9070 XT",
+    "RX 9070",
+    "RX 9060 XT",
+    "RX 9060",
+    "RX 7900 XTX",
+    "RX 7900 XT",
+    "RX 7900 GRE",
+    "RX 7800 XT",
+    "RX 7700 XT",
+    "RX 7600 XT",
+    "RX 7600",
+    "RX 6950 XT",
+    "RX 6900 XT",
+    "RX 6800 XT",
+    "RX 6800",
+    "RX 6750 XT",
+    "RX 6700 XT",
+    "RX 6700",
+    "RX 6650 XT",
+    "RX 6600 XT",
+    "RX 6600",
+    "RX 6500 XT",
+    "RX 6400",
+  ]),
+  buildGpuSeries("intel-arc", "Intel ARC", [
+    "Arc B580",
+    "Arc B570",
+    "Arc A770",
+    "Arc A750",
+    "Arc A580",
+    "Arc A380",
+  ]),
+];
+
+const gpuModels: GpuModel[] = gpuSeries.flatMap((series) => series.models);
+const gpuModelByValue = new Map(gpuModels.map((model) => [model.value, model]));
 
 const sortOptions: { value: SortKey; label: string }[] = [
   { value: "featured", label: "Featured" },
@@ -92,21 +176,46 @@ function graphicsCardOf(product: Prebuild): string {
   return tagged ? tagged[1].trim() : specs;
 }
 
-const gpuMatchers: Record<string, RegExp> = {
+const gpuBroadMatchers: Record<string, RegExp> = {
   "all-nvidia": /\bnvidia\b|\bgeforce\b|\brtx\b|\bgtx\b|\bquadro\b|\btesla\b/,
   "all-amd": /\bradeon\b|\brx\s?\d{3,4}\b/,
   "all-intel": /\barc\b/,
   "nvidia-rtx-pro":
     /\brtx\s*pro(fessional)?\b|\bquadro\b|\brtx\s*a\d{3,4}\b|\bada\b/,
-  "nvidia-geforce-rtx":
-    /\bgeforce\b|\brtx\s?\d{3,4}\b|\bgtx\s?\d{3,4}\b/,
-  "amd-radeon": /\bradeon\b|\brx\s?\d{3,4}\b/,
-  "intel-arc": /\barc\b/,
 };
 
+function normalizeGpu(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+/**
+ * Picks the most specific model in our list that appears in the product's GPU
+ * text, so "RTX 4070 Ti" wins over "RTX 4070" and "RX 7900 XTX" over
+ * "RX 7900 XT".
+ */
+function resolveGpuModel(product: Prebuild): GpuModel | null {
+  const haystack = ` ${normalizeGpu(graphicsCardOf(product))} `;
+  let best: GpuModel | null = null;
+  let bestLength = 0;
+
+  for (const model of gpuModels) {
+    const needle = normalizeGpu(model.match);
+
+    if (needle && haystack.includes(` ${needle} `) && needle.length > bestLength) {
+      best = model;
+      bestLength = needle.length;
+    }
+  }
+
+  return best;
+}
+
 function matchesGpu(product: Prebuild, gpuValue: string) {
-  const matcher = gpuMatchers[gpuValue];
-  return matcher ? matcher.test(graphicsCardOf(product)) : false;
+  const broad = gpuBroadMatchers[gpuValue];
+
+  if (broad) return broad.test(graphicsCardOf(product));
+
+  return resolveGpuModel(product)?.value === gpuValue;
 }
 
 function toggleValue(
@@ -175,6 +284,64 @@ function FilterCheckbox({
       />
       <span>{label}</span>
     </label>
+  );
+}
+
+function GpuModelGroup({
+  series,
+  selected,
+  onToggle,
+}: {
+  series: GpuSeries;
+  selected: string[];
+  onToggle: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const selectedCount = series.models.filter((model) =>
+    selected.includes(model.value)
+  ).length;
+
+  return (
+    <div className="mt-2 first:mt-0">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 rounded-lg px-1 py-1 text-left text-[12px] font-semibold text-[#2e3338] transition-colors hover:text-[#5865F2]"
+      >
+        <span>{series.label}</span>
+        <span className="flex items-center gap-1.5">
+          {selectedCount > 0 && (
+            <span className="rounded-full bg-[#5865F2]/10 px-2 py-0.5 text-[10px] font-bold text-[#4752C4]">
+              {selectedCount}
+            </span>
+          )}
+          <ChevronRightIcon
+            className={`h-3.5 w-3.5 text-[#80848e] transition-transform duration-200 ${
+              open ? "rotate-90" : ""
+            }`}
+          />
+        </span>
+      </button>
+      {open && (
+        <div className="mt-1 space-y-1.5 pl-1">
+          {series.models.map((model) => (
+            <label
+              key={model.value}
+              className="flex cursor-pointer items-center gap-2.5 text-[13px] text-[#5c5e66] transition-colors hover:text-[#2e3338]"
+            >
+              <input
+                type="checkbox"
+                checked={selected.includes(model.value)}
+                onChange={() => onToggle(model.value)}
+                className="h-3.5 w-3.5 shrink-0 accent-[#5865F2]"
+              />
+              <span>{model.label}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -286,11 +453,15 @@ export default function PrebuildsBrowser({
   }
 
   gpuFilters.forEach((value) => {
-    const option = gpuOptions.find((item) => item.value === value);
-    if (!option) return;
+    const label =
+      gpuBroadOptions.find((item) => item.value === value)?.label ??
+      gpuModelByValue.get(value)?.label;
+
+    if (!label) return;
+
     chips.push({
       key: `gpu-${value}`,
-      label: option.label,
+      label,
       onRemove: () =>
         setGpuFilters((current) => current.filter((item) => item !== value)),
     });
@@ -396,7 +567,7 @@ export default function PrebuildsBrowser({
                     title="Graphics card"
                     className="mt-5 border-t border-[#dce3ee] pt-5"
                   >
-                    {gpuOptions.map((option) => (
+                    {gpuBroadOptions.map((option) => (
                       <FilterCheckbox
                         key={option.value}
                         label={option.label}
@@ -406,6 +577,19 @@ export default function PrebuildsBrowser({
                         }
                       />
                     ))}
+
+                    <div className="mt-3 space-y-1 border-t border-[#dce3ee] pt-3">
+                      {gpuSeries.map((series) => (
+                        <GpuModelGroup
+                          key={series.id}
+                          series={series}
+                          selected={gpuFilters}
+                          onToggle={(value) =>
+                            toggleValue(value, gpuFilters, setGpuFilters)
+                          }
+                        />
+                      ))}
+                    </div>
                   </FilterGroup>
 
                   <FilterGroup

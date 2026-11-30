@@ -411,7 +411,7 @@ export async function deleteAccount(token: string) {
 
 export { cryptoNetworks };
 
-export type PromoPayload = { code: string; discount: number; productId?: string; kind?: string; expiresAt?: string | null; };
+export type PromoPayload = { code: string; discount: number; description?: string | null; productId?: string; kind?: string; expiresAt?: string | null; };
 
 
 

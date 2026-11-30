@@ -22,7 +22,7 @@ import { useAccount } from "@/components/AccountProvider";
 const PROMO_KEY = "genericpcs.promo";
 const CACHE_KEY = "genericpcs.cart.cache";
 
-export type AppliedPromo = { code: string; rate: number };
+export type AppliedPromo = { code: string; rate: number; description?: string | null };
 
 type CartContextValue = {
   items: CartItem[];
@@ -89,7 +89,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const firstLine = items[0]?.productId ? `${items[0].kind}-${items[0].productId}` : undefined;
         const result = await validateProductPromo(code, firstLine);
         if (result.promo?.code) {
-          const next = { code: result.promo.code, rate: result.promo.discount / 100 };
+          const next = { code: result.promo.code, rate: result.promo.discount / 100, description: result.promo.description ?? null };
           setPromo(next);
           window.localStorage.setItem(PROMO_KEY, JSON.stringify(next));
           return null;

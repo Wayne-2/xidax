@@ -222,6 +222,11 @@ export default function CartView() {
                 Apply
               </button>
             </div>
+            {promo?.description && (
+              <p className="mt-2 rounded-lg bg-[#5865F2]/5 px-3 py-2 text-xs leading-relaxed text-[#5c5e66]">
+                <span className="font-semibold text-[#4752C4]">{promo.code}:</span> {promo.description}
+              </p>
+            )}
             {promo && (
               <button
                 type="button"

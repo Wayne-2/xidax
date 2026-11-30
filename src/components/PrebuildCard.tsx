@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SlidersIcon } from "@/components/ConsoleIcons";
 import ExpandableContent from "@/components/ExpandableContent";
 import SpecList from "@/components/SpecList";
 import { useAccount } from "@/components/AccountProvider";
@@ -89,14 +88,7 @@ export default function PrebuildCard({ product }: { product: Prebuild }) {
           </div>
         </div>
 
-        <Link
-          href={`/prebuilds/${product.id}`}
-          className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#5865F2] hover:text-[#4752C4]"
-        >
-          View details →
-        </Link>
-
-        <div className="mt-3 flex items-center gap-2 sm:hidden">
+        <div className="mt-3 flex items-center gap-2">
           <button
             type="button"
             aria-pressed={inCart}
@@ -109,7 +101,7 @@ export default function PrebuildCard({ product }: { product: Prebuild }) {
             }
             onClick={toggleCart}
             disabled={soldOut}
-            className={`inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold transition-colors disabled:cursor-not-allowed ${
+            className={`inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${
               soldOut
                 ? "bg-[#9aa3b2] text-white"
                 : inCart
@@ -120,25 +112,12 @@ export default function PrebuildCard({ product }: { product: Prebuild }) {
             {soldOut ? "Sold out" : inCart ? "In cart" : "Add to Cart"}
           </button>
 
-        </div>
-
-        <div className="mt-3 hidden flex-col gap-2 sm:flex">
-          <button
-            type="button"
-            aria-pressed={inCart}
-            onClick={toggleCart}
-            disabled={soldOut}
-            className={`inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${
-              soldOut
-                ? "bg-[#9aa3b2] text-white"
-                : inCart
-                  ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15"
-                  : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
-            }`}
+          <Link
+            href={`/prebuilds/${product.id}`}
+            className="inline-flex h-11 items-center justify-center rounded-lg border border-[#d2dbe8] bg-white px-4 text-sm font-semibold text-[#5c5e66] transition-colors hover:border-[#5865F2]/40 hover:text-[#2e3338]"
           >
-            {soldOut ? "Sold out" : inCart ? "In cart" : "Add to Cart"}
-          </button>
-
+            View
+          </Link>
         </div>
       </div>
     </article>

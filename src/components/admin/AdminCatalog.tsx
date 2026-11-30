@@ -167,7 +167,7 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
       const payload: Record<string, unknown> = {
         id: editing ?? (form.id || crypto.randomUUID()),
         name: form.name,
-        tagline: form.tagline,
+        tagline: isLaptop ? form.tagline : undefined,
         description: form.description,
         price: form.price,
         originalPrice: form.originalPrice || undefined,
@@ -249,9 +249,11 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
             </Field>
           </div>
 
-          <Field label="Tagline">
-            <input value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} className={inputClass} />
-          </Field>
+          {isLaptop && (
+            <Field label="Tagline">
+              <input value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} className={inputClass} />
+            </Field>
+          )}
 
           <Field label="Description">
             <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className={inputClass} />
@@ -362,7 +364,7 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
             </div>
             <div className="space-y-1 p-4">
               <h3 className="font-semibold">{form.name || "Product name"}</h3>
-              <p className="text-xs text-[#5865F2]">{form.tagline || "Tagline"}</p>
+              {isLaptop && <p className="text-xs text-[#5865F2]">{form.tagline || "Tagline"}</p>}
               <p className="text-lg font-bold text-[#5865F2]">${form.price || 0}</p>
             </div>
           </div>

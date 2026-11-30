@@ -874,7 +874,7 @@ const worker = {
         if (!code) return jsonWithCors({ error: "Enter a promo code." }, request, env, 400);
         try {
           const general = await findLivePromoByCode(env, code);
-          if (general) return jsonWithCors({ promo: { code: general.code, discount: general.discount, productId: "", kind: "general", expiresAt: general.expiresAt } }, request, env);
+          if (general) return jsonWithCors({ promo: { code: general.code, discount: general.discount, description: general.description, productId: "", kind: "general", expiresAt: general.expiresAt } }, request, env);
         } catch (e) {
           console.error("promo_codes lookup failed", e);
           // table may be missing on un-migrated DB; fall through to product promo
