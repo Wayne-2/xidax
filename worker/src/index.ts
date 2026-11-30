@@ -104,7 +104,7 @@ import {
   setCatalogPublished,
   type CatalogKind,
 } from "./catalog";
-import { sendContactMessageEmail, sendVerificationEmail } from "./email";
+import { sendContactMessageEmail, sendSupportAcknowledgementEmail, sendVerificationEmail } from "./email";
 import { clearCustomBuildQuote, clearMyCustomBuildQuote, createCustomBuildRequest, listCustomBuildRequests, listMyCustomBuildRequests, updateCustomBuildRequest } from "./custom-builds";
 import {
   checkOTPStatus,
@@ -1870,14 +1870,18 @@ const worker = {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter a valid email address." }, 400);
         if (message.length < 10 || message.length > 5000) return json({ error: "Message must be 10-5000 characters." }, 400);
         const id = crypto.randomUUID();
+        const submittedAt = new Date().toISOString();
+        const ticketRef = `GPC-SUP-${id.slice(0, 8).toUpperCase()}`;
         await env.DB.prepare(
           `INSERT INTO messages (id, name, email, subject, message, country, created_at) VALUES (?1,?2,?3,?4,?5,?6,?7)`
-        ).bind(id, name.slice(0,120), email.slice(0,200), subject.slice(0,200), message.slice(0,5000), country.slice(0,80) || null, new Date().toISOString()).run();
+        ).bind(id, name.slice(0,120), email.slice(0,200), subject.slice(0,200), message.slice(0,5000), country.slice(0,80) || null, submittedAt).run();
         if (env.RESEND_API_KEY) {
           const supportEmail = await getSupportEmail(env);
-          void sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: name.slice(0,120), email: email.slice(0,200), subject: subject.slice(0,200), message: message.slice(0,5000), country: country.slice(0,80) || null });
+          const notification = sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: name.slice(0,120), email: email.slice(0,200), subject: subject.slice(0,200), message: message.slice(0,5000), country: country.slice(0,80) || null }).catch((e) => console.error("support request admin email failed:", e));
+          const acknowledgement = sendSupportAcknowledgementEmail({ apiKey: env.RESEND_API_KEY, to: email, name: name.slice(0,120), email: email.slice(0,200), subject: subject.slice(0,200), message: message.slice(0,5000), ticketRef, submittedAt, country: country.slice(0,80) || null, category: "Support", relatedOrder: null, status: "Received", supportEmail }).catch((e) => console.error("support acknowledgement email failed:", e));
+          await Promise.allSettled([notification, acknowledgement]);
         }
-        return json({ ok: true, id }, 201);
+        return json({ ok: true, id, ticketRef }, 201);
       }
 
       if (request.method === "GET" && path === "/api/orders") {

@@ -1,5 +1,5 @@
 import type { Env } from "./types";
-import { resolveSupportEmail } from "./email";
+import { resolveSupportEmail, sendCustomBuildUpdateEmail } from "./email";
 
 export type CustomBuildQuoteItem = { name: string; spec?: string; price?: number; note?: string };
 export type CustomBuildRequestRow = {
@@ -68,14 +68,27 @@ export async function listMyCustomBuildRequests(env: Env, userId: string, email:
 async function sendQuoteEmail(env: Env, req: CustomBuildRequestRow) {
   if (!env.RESEND_API_KEY) return;
   const support = await resolveSupportEmail(env).catch(()=>"supportsgenericpcs@gmail.com");
-  const itemsHtml = req.quote_items.length ? `<h3 style="margin:20px 0 8px;color:#12151c">Suggested build / parts</h3><table style="width:100%;border-collapse:collapse">${req.quote_items.map((it)=>`<tr><td style="padding:8px 0;border-bottom:1px solid #e4e9f0"><div style="font-weight:600;color:#12151c">${escapeHtml(it.name)}</div>${it.spec?`<div style="color:#5c5e66;font-size:13px">${escapeHtml(it.spec)}</div>`:""}${it.note?`<div style="color:#5c5e66;font-size:13px">${escapeHtml(it.note)}</div>`:""}</td><td style="padding:8px 0;border-bottom:1px solid #e4e9f0;text-align:right;color:#12151c">${it.price!=null?`$${Number(it.price).toFixed(2)}`:""}</td></tr>`).join("")}</table>` : "";
-  const quoteHtml = req.quote_amount!=null ? `<p style="margin:16px 0;color:#12151c"><strong>Quote:</strong> $${Number(req.quote_amount).toFixed(2)} ${escapeHtml(req.quote_currency||"USD")}</p>` : "";
-  const msg = req.quote_message ? `<div style="margin:16px 0;padding:14px;background:#f6f8fc;border-radius:10px;color:#2e3338;white-space:pre-wrap">${escapeHtml(req.quote_message)}</div>` : "";
-  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f6f8fc;padding:24px"><div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:24px"><h2 style="margin:0 0 8px;color:#12151c">Your custom build update</h2><p style="color:#5c5e66;margin:0 0 16px">Hi ${escapeHtml(req.name)}, we reviewed your custom build request.</p><p style="color:#5c5e66"><strong>Status:</strong> ${escapeHtml(req.status)}</p>${quoteHtml}${msg}${itemsHtml}<p style="margin-top:20px;color:#5c5e66;font-size:13px">Reply to this email or contact ${escapeHtml(support)} if you have questions.</p></div></body></html>`;
-  await fetch("https://api.resend.com/emails", { method:"POST", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${env.RESEND_API_KEY}` }, body: JSON.stringify({ from:"Generic PCs <hello@genericpcs.com>", to:[req.email, support], subject:`[Custom Build] Update for your request — ${req.status}`, html }) }).catch((e)=>console.error("custom build quote email failed:",e));
+  const result = await sendCustomBuildUpdateEmail({
+    apiKey: env.RESEND_API_KEY,
+    to: req.email,
+    supportEmail: support,
+    id: req.id,
+    name: req.name,
+    email: req.email,
+    contact: req.contact,
+    budget: req.budget,
+    requestText: req.request_text,
+    status: req.status,
+    quoteAmount: req.quote_amount,
+    quoteCurrency: req.quote_currency || "USD",
+    quoteMessage: req.quote_message,
+    quoteItems: req.quote_items,
+    createdAt: req.created_at,
+    updatedAt: req.updated_at,
+  }).catch((e)=>{ console.error("custom build quote email failed:", e); return { ok: false, status: 0 }; });
+  if (!result.ok) console.error("custom build quote email failed:", result.status);
 }
 
-function escapeHtml(v: string) { return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
 export async function clearMyCustomBuildQuote(env: Env, id: string, userId: string, email: string): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
   const now = new Date().toISOString();

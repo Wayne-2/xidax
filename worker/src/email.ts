@@ -5,7 +5,9 @@
  * be restyled without touching the auth flow.
  */
 
-export const VERIFICATION_FROM = "Generic PCs <hello@genericpcs.com>";
+import { EMAIL_BRAND, escapeHtml as escapeTemplateHtml, kvTable, renderEmail, shell as renderShell } from "./email-template";
+
+export const VERIFICATION_FROM = EMAIL_BRAND.sender;
 export const VERIFICATION_SUBJECT = "Your Generic PCs verification code";
 
 export type SendVerificationEmailInput = {
@@ -23,15 +25,7 @@ export type SendVerificationEmailResult = {
   id?: string;
 };
 
-const BRAND = {
-  ink: "#12151c",
-  body: "#5c5e66",
-  muted: "#8a8f9c",
-  line: "#e4e9f0",
-  surface: "#f6f8fc",
-  accent: "#5865F2",
-  accentDark: "#4752C4",
-};
+const BRAND = EMAIL_BRAND;
 
 /**
  * Builds a responsive, table based HTML email that renders well in Gmail and
@@ -52,121 +46,30 @@ export function buildVerificationEmailHtml({
     .split("")
     .map(
       (digit) =>
-        `<td align="center" style="width:44px;height:56px;background:#ffffff;border:1px solid ${BRAND.line};border-radius:10px;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:26px;font-weight:700;color:${BRAND.ink};">${digit}</td>`
+        `<td align="center" style="width:44px;height:56px;background:#ffffff;border:1px solid ${BRAND.line};border-radius:10px;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:26px;font-weight:700;color:${BRAND.ink};">${escapeTemplateHtml(digit)}</td>`
     )
     .join('<td width="8" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>');
 
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="support-mode" content="newest">
-<title>${VERIFICATION_SUBJECT}</title>
-</head>
-<body style="margin:0;padding:0;background:${BRAND.surface};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.surface};padding:32px 12px;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid ${BRAND.line};border-radius:16px;overflow:hidden;">
-
-          <tr>
-            <td style="padding:28px 32px 20px;border-bottom:1px solid ${BRAND.line};">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td align="left" style="font-size:19px;font-weight:800;letter-spacing:-0.02em;color:${BRAND.ink};">
-                    Generic&nbsp;PCS
-                  </td>
-                  <td align="right" style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${BRAND.muted};">
-                    Email verification
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <tr>
-            <td style="padding:32px 32px 8px;">
-              <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:${BRAND.ink};">
-                Your verification code
-              </h1>
-              <p style="margin:0;font-size:15px;line-height:1.65;color:${BRAND.body};">
-                Enter this code to confirm your email address and finish setting up your Generic PCS account.
-              </p>
-            </td>
-          </tr>
-
-          <tr>
-            <td align="center" style="padding:28px 32px 8px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
-                <tr>${digits}</tr>
-              </table>
-            </td>
-          </tr>
-
-          <tr>
-            <td align="center" style="padding:12px 32px 28px;">
-              <p style="margin:0;font-size:13px;line-height:1.6;color:${BRAND.muted};">
-                This code expires in ${expiresInMinutes} minutes and can only be used once.
-              </p>
-            </td>
-          </tr>
-
-          <tr>
-            <td style="padding:0 32px 28px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.surface};border-radius:12px;">
-                <tr>
-                  <td style="padding:18px 20px;">
-                    <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:${BRAND.ink};">
-                      Did not request this code?
-                    </p>
-                    <p style="margin:0;font-size:13px;line-height:1.6;color:${BRAND.body};">
-                      You can safely ignore this email. Your address is only used to confirm this account.
-                      If someone else is trying to sign up, forward this email to
-                      <a href="mailto:${supportEmail}" style="color:${BRAND.accent};text-decoration:underline;">${supportEmail}</a>.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-
-          <tr>
-            <td align="center" style="padding:0 32px 32px;">
-              <a href="${siteUrl}" style="display:inline-block;padding:13px 26px;background:${BRAND.accent};border-radius:10px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">
-                Continue to Generic PCS
-              </a>
-            </td>
-          </tr>
-
-          <tr>
-            <td style="padding:20px 32px;background:#fbfcfe;border-top:1px solid ${BRAND.line};">
-              <p style="margin:0;font-size:12px;line-height:1.7;color:${BRAND.muted};text-align:center;">
-                Generic PCS Technologies Ltd &nbsp;&bull;&nbsp;
-                <a href="${siteUrl}" style="color:${BRAND.accent};text-decoration:none;">genericpcs.com</a>
-                &nbsp;&bull;&nbsp;
-                <a href="mailto:${supportEmail}" style="color:${BRAND.accent};text-decoration:none;">${supportEmail}</a>
-              </p>
-            </td>
-          </tr>
-
-        </table>
-
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
-          <tr>
-            <td align="center" style="padding:20px 16px 0;">
-              <p style="margin:0;font-size:11px;line-height:1.7;color:${BRAND.muted};">
-                You are receiving this because someone signed up to Generic PCS with this email address.
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  return renderEmail({
+    title: "Your verification code",
+    preheader: `Use this six-digit code to confirm your email. Expires in ${expiresInMinutes} minutes.`,
+    description: "Enter this code to confirm your email address and finish setting up your Generic PCs account.",
+    badge: "Email verification",
+    supportEmail,
+    siteUrl,
+    bodyHtml: `
+      <tr><td align="center" style="padding:28px 32px 8px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>${digits}</tr></table></td></tr>
+      <tr><td align="center" style="padding:12px 32px 18px;"><p style="margin:0;font-size:13px;line-height:1.6;color:${BRAND.muted};">This code expires in ${escapeTemplateHtml(expiresInMinutes)} minutes and can only be used once.</p></td></tr>`,
+    bodyText: `${otp}\nThis code expires in ${expiresInMinutes} minutes and can only be used once.`,
+    sections: [{
+      title: "Did not request this code?",
+      text: "You can safely ignore this email. Your address is only used to confirm this account. If someone else is trying to sign up, contact support.",
+      rows: [{ label: "Support", value: supportEmail }],
+    }],
+    cta: { label: "Continue to Generic PCs", url: siteUrl },
+    reason: "You are receiving this because someone signed up to Generic PCs with this email address.",
+    footerNote: `Need help? Contact ${supportEmail}.`,
+  }).html;
 }
 
 /** Sends the verification code through the Resend REST API. */
@@ -179,32 +82,17 @@ export async function sendVerificationEmail({
   siteUrl,
   opsEmail,
 }: SendVerificationEmailInput & { opsEmail?: string }): Promise<SendVerificationEmailResult> {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      from: VERIFICATION_FROM,
-      to: [to],
-      subject: VERIFICATION_SUBJECT,
-      html: buildVerificationEmailHtml({
-        otp,
-        expiresInMinutes,
-        supportEmail,
-        siteUrl,
-      }),
-    }),
-  });
+  const html = buildVerificationEmailHtml({ otp, expiresInMinutes, supportEmail, siteUrl });
+  const response = await postResend(
+    apiKey,
+    to,
+    VERIFICATION_SUBJECT,
+    html,
+    [to],
+    { from: VERIFICATION_FROM, text: `${VERIFICATION_SUBJECT}\n\nYour six-digit Generic PCs verification code is ${otp}.\nIt expires in ${expiresInMinutes ?? 5} minutes and can only be used once.\nSupport: ${supportEmail ?? EMAIL_BRAND.supportEmail}`, idempotencyKey: `verification:${to.toLowerCase()}:${otp}` }
+  );
 
-  if (!response.ok) {
-    return { ok: false, status: response.status };
-  }
-
-  const payload = (await response.json().catch(() => null)) as {
-    id?: string;
-  } | null;
+  if (!response.ok) return { ok: false, status: response.status };
 
   // Ops visibility: forward account verification emails to support inbox.
   const normalizedTo = String(to || "").trim().toLowerCase();
@@ -222,7 +110,7 @@ export async function sendVerificationEmail({
     ).catch((e) => console.error("auth verification ops alert failed:", e));
   }
 
-  return { ok: true, status: response.status, id: payload?.id };
+  return { ok: true, status: response.status, id: response.id };
 }
 
 /* ---------------- Payment notifications ---------------- */
@@ -255,33 +143,49 @@ export async function resolveSupportEmails(env: { SESSIONS?: KVNamespace }): Pro
 }
 
 export async function resolveSupportEmail(env: { SESSIONS?: KVNamespace }): Promise<string> {
-  return SUPPORT_COPY_EMAIL;
+  try {
+    const stored = await env.SESSIONS?.get(SUPPORT_EMAIL_KV_KEY, "text");
+    return normalizeSupportEmail(stored) ?? SUPPORT_COPY_EMAIL;
+  } catch {
+    return SUPPORT_COPY_EMAIL;
+  }
 }
 
 export async function getSupportRecipients(env: { DB?: D1Database; SESSIONS?: KVNamespace }): Promise<string[]> {
-  // Only the designated support inbox receives support/admin copies.
-  void env;
-  return [SUPPORT_COPY_EMAIL];
+  const emails = await resolveSupportEmails(env);
+  return emails.length ? emails : [SUPPORT_COPY_EMAIL];
 }
 
 /**
- * Customer-facing emails go to the shopper and supportsgenericpcs@gmail.com only.
+ * Customer-facing emails go to the shopper and configured support inbox.
  */
-export async function customerAndSupportRecipients(_env: { DB?: D1Database; SESSIONS?: KVNamespace }, customerEmail: string): Promise<string[]> {
+export async function customerAndSupportRecipients(env: { DB?: D1Database; SESSIONS?: KVNamespace }, customerEmail: string): Promise<string[]> {
   const customer = normalizeSupportEmail(customerEmail);
-  return [...new Set([...(customer ? [customer] : []), SUPPORT_COPY_EMAIL])];
+  const support = await getSupportRecipients(env);
+  return [...new Set([...(customer ? [customer] : []), ...support])];
 }
 
 export type AdminPaymentAlertInput = {
   kind: "card" | "crypto" | "wire";
   /** Wire: "requested" when the shopper asks; "sent" when admin forwards bank details. */
-  event?: "requested" | "sent";
+  event?: "requested" | "sent" | "failed" | "review" | "paid" | "expired" | "gpu-shipping";
   reference: string;
   amount: number;
   currency: string;
   customerName: string;
   customerEmail: string;
+  customerPhone?: string | null;
   detail: string;
+  orderDate?: string | null;
+  paymentStatus?: string | null;
+  paymentReference?: string | null;
+  paymentProvider?: string | null;
+  failureReason?: string | null;
+  billingAddress?: string | null;
+  shippingAddress?: string | null;
+  notes?: string | null;
+  items?: { name: string; quantity: number; price?: number }[];
+  adminUrl?: string;
 };
 
 export type ReceiptLine = {
@@ -332,53 +236,10 @@ function methodLabel(method: string): string {
   return method;
 }
 
-function shell(title: string, badge: string, body: string): string {
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(title)}</title>
-</head>
-<body style="margin:0;padding:0;background:${BRAND.surface};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.surface};padding:32px 12px;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid ${BRAND.line};border-radius:16px;overflow:hidden;">
-          <tr>
-            <td style="padding:28px 32px 20px;border-bottom:1px solid ${BRAND.line};">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-                <tr>
-                  <td align="left" style="font-size:19px;font-weight:800;letter-spacing:-0.02em;color:${BRAND.ink};">
-                    Generic&nbsp;PCS
-                  </td>
-                  <td align="right" style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:${BRAND.muted};">
-                    ${escapeHtml(badge)}
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          ${body}
-          <tr>
-            <td style="padding:20px 32px;background:#fbfcfe;border-top:1px solid ${BRAND.line};">
-              <p style="margin:0;font-size:12px;line-height:1.7;color:${BRAND.muted};text-align:center;">
-                Generic PCs Technologies Ltd &nbsp;&bull;&nbsp;
-                <a href="https://genericpcs.com" style="color:${BRAND.accent};text-decoration:none;">genericpcs.com</a>
-                &nbsp;&bull;&nbsp;
-                <a href="mailto:${supportEmailDefault}" style="color:${BRAND.accent};text-decoration:none;">${supportEmailDefault}</a>
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+function shell(title: string, badge: string, body: string, preheader = ""): string {
+  return renderShell(title, badge, body, preheader || title, SUPPORT_COPY_EMAIL);
 }
 
-const supportEmailDefault = "hello@genericpcs.com";
 
 export function buildAdminPaymentAlertHtml(input: AdminPaymentAlertInput): string {
   const wireSent = input.kind === "wire" && input.event === "sent";
@@ -415,30 +276,39 @@ export function buildAdminPaymentAlertHtml(input: AdminPaymentAlertInput): strin
           </tr>
           <tr>
             <td style="padding:16px 32px 8px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.surface};border-radius:12px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.surface};border:1px solid ${BRAND.line};border-radius:12px;">
                 <tr><td style="padding:18px 20px;">
-                  <p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">Reference</p>
-                  <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:${BRAND.ink};font-family:'SF Mono',Menlo,Consolas,monospace;">${escapeHtml(input.reference)}</p>
-                  <p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">Amount</p>
-                  <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:${BRAND.ink};">${escapeHtml(money(input.amount, input.currency))}</p>
-                  <p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">Customer</p>
-                  <p style="margin:0 0 4px;font-size:15px;font-weight:600;color:${BRAND.ink};">${escapeHtml(input.customerName)}</p>
-                  <p style="margin:0 0 12px;font-size:14px;color:${BRAND.body};">${escapeHtml(input.customerEmail)}</p>
-                  <p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">Notes</p>
-                  <p style="margin:0;font-size:14px;line-height:1.6;color:${BRAND.body};">${escapeHtml(input.detail)}</p>
+                  ${kvTable([
+                    { label: "Order reference", value: input.reference, mono: true },
+                    { label: "Order date", value: input.orderDate ?? "Not available" },
+                    { label: "Attempted amount", value: money(input.amount, input.currency) },
+                    { label: "Currency", value: input.currency },
+                    { label: "Payment status", value: input.paymentStatus ?? (input.event === "failed" ? "Failed" : "Awaiting review") },
+                    { label: "Payment reference", value: input.paymentReference ?? input.reference, mono: true },
+                    { label: "Payment provider", value: input.paymentProvider ?? methodLabel(input.kind) },
+                    { label: "Failure reason", value: input.failureReason ?? "Not available" },
+                    { label: "Customer name", value: input.customerName },
+                    { label: "Customer email", value: input.customerEmail },
+                    { label: "Customer phone", value: input.customerPhone ?? "Not available" },
+                    { label: "Billing address", value: input.billingAddress ?? "Not available" },
+                    { label: "Shipping address", value: input.shippingAddress ?? "Not available" },
+                    { label: "Notes", value: input.detail },
+                    { label: "Additional notes", value: input.notes ?? "Not available" },
+                  ].filter((row) => row.value && row.value !== "Not available"))}
+                  ${input.items?.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;border-top:1px solid ${BRAND.line};"><tr><td colspan="2" style="padding:10px 0 4px;font-size:13px;font-weight:800;color:${BRAND.ink};">Items purchased</td></tr>${input.items.map((item) => `<tr><td style="padding:8px 0;font-size:14px;color:${BRAND.body};">${escapeHtml(item.name)} <span style="color:${BRAND.muted};">× ${item.quantity}</span></td><td align="right" style="padding:8px 0;font-size:14px;font-weight:600;color:${BRAND.ink};">${item.price === undefined ? "" : escapeHtml(money(item.price * item.quantity, input.currency))}</td></tr>`).join("")}</table>` : ""}
                 </td></tr>
               </table>
             </td>
           </tr>
           <tr>
             <td align="center" style="padding:24px 32px 32px;">
-              <a href="https://genericpcs.com/admin/orders" style="display:inline-block;padding:13px 26px;background:${BRAND.accent};border-radius:10px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">
-                Open admin dashboard
+              <a href="${input.adminUrl ?? "https://genericpcs.com/admin/orders"}" style="display:inline-block;padding:13px 26px;background:${BRAND.accent};border-radius:10px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">
+                Review transaction
               </a>
             </td>
           </tr>`;
 
-  return shell(title, "Payment alert", body);
+  return shell(title, "Payment alert", body, `${title} — ${input.reference}`);
 }
 
 export function buildReceiptEmailHtml(input: SendReceiptInput): string {
@@ -517,27 +387,67 @@ export function buildReceiptEmailHtml(input: SendReceiptInput): string {
   return shell("Payment receipt", "Receipt", body);
 }
 
+export type ResendOptions = { from?: string; text?: string; replyTo?: string | string[]; idempotencyKey?: string; retryAttempts?: number };
 async function postResend(
   apiKey: string,
   to: string | string[],
   subject: string,
-  html: string
-): Promise<{ ok: boolean; status: number }> {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      from: PAYMENT_FROM,
-      to: Array.isArray(to) ? to : [to],
-      subject,
-      html,
-    }),
-  });
+  html: string,
+  _ignored?: string[],
+  options: ResendOptions = {}
+): Promise<{ ok: boolean; status: number; id?: string }> {
+  const recipients = [...new Set((Array.isArray(to) ? to : [to]).map((value) => String(value || "").trim().toLowerCase()).filter(Boolean))];
+  const text = options.text ?? htmlToText(html);
+  const attempts = Math.max(1, Math.min(4, options.retryAttempts ?? 3));
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+          ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey.slice(0, 256) } : {}),
+        },
+        body: JSON.stringify({
+          from: options.from ?? PAYMENT_FROM,
+          to: recipients,
+          subject,
+          html,
+          text,
+          ...(options.replyTo ? { reply_to: options.replyTo } : {}),
+        }),
+      });
+      lastStatus = response.status;
+      const payload = (await response.json().catch(() => null)) as { id?: string; message?: string } | null;
+      if (response.ok) return { ok: true, status: response.status, id: payload?.id };
+      console.error("resend send failed", { status: response.status, attempt: attempt + 1, message: payload?.message ?? "", toCount: recipients.length });
+      if (response.status < 500 && response.status !== 429) break;
+    } catch (error) {
+      lastStatus = 0;
+      console.error("resend request failed", { attempt: attempt + 1, error: error instanceof Error ? error.message : String(error), toCount: recipients.length });
+    }
+    if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+  }
+  return { ok: false, status: lastStatus };
+}
 
-  return { ok: response.ok, status: response.status };
+function htmlToText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|tr|h1|h2|h3|li|table|div)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 export async function sendReceiptEmail(
@@ -640,65 +550,6 @@ export async function sendWireDetailsEmail(
     input.to,
     `Your Generic PCs bank details — ${input.reference}`,
     buildWireDetailsEmailHtml(input)
-  );
-}
-
-export type SendWireRequestInput = {
-  apiKey: string;
-  to: string | string[];
-  reference: string;
-  customerName: string;
-  amount: string;
-  currency: string;
-};
-
-/** Confirmation to the shopper when they request wire bank details. */
-export function buildWireRequestEmailHtml(input: SendWireRequestInput): string {
-  const body = `
-          <tr>
-            <td style="padding:32px 32px 8px;">
-              <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:${BRAND.ink};">
-                Bank details requested
-              </h1>
-              <p style="margin:0;font-size:15px;line-height:1.65;color:${BRAND.body};">
-                Hi ${escapeHtml(input.customerName)} — we have your request for order
-                <strong style="color:${BRAND.ink};">${escapeHtml(input.reference)}</strong>.
-                Our team will email the bank account details shortly. You will also see
-                them on the checkout page.
-              </p>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:16px 32px 8px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.surface};border-radius:12px;">
-                <tr><td style="padding:18px 20px;">
-                  <p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">Reference</p>
-                  <p style="margin:0 0 12px;font-size:16px;font-weight:700;color:${BRAND.ink};font-family:'SF Mono',Menlo,Consolas,monospace;">${escapeHtml(input.reference)}</p>
-                  <p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">Amount due</p>
-                  <p style="margin:0;font-size:16px;font-weight:700;color:${BRAND.ink};">${escapeHtml(input.amount)} ${escapeHtml(input.currency)}</p>
-                </td></tr>
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td align="center" style="padding:24px 32px 32px;">
-              <a href="https://genericpcs.com/checkout" style="display:inline-block;padding:13px 26px;background:${BRAND.accent};border-radius:10px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">
-                Open checkout
-              </a>
-            </td>
-          </tr>`;
-
-  return shell("Wire transfer request", "Bank details", body);
-}
-
-export async function sendWireRequestEmail(
-  input: SendWireRequestInput
-): Promise<{ ok: boolean; status: number }> {
-  return postResend(
-    input.apiKey,
-    input.to,
-    `Generic PCs — bank details requested — ${input.reference}`,
-    buildWireRequestEmailHtml(input)
   );
 }
 
@@ -870,8 +721,77 @@ export function buildContactMessageEmailHtml(input: ContactMessageInput): string
 }
 
 export async function sendContactMessageEmail(input: ContactMessageInput): Promise<void> {
-  const to = [SUPPORT_COPY_EMAIL];
-  await postResend(input.apiKey, to, `[Support] ${input.subject} — ${input.email}`, buildContactMessageEmailHtml(input)).catch((e) => console.error("contact message email failed:", e));
+  const configured = Array.isArray(input.to) ? input.to : input.to ? [input.to] : [];
+  const to = [...new Set([...configured, SUPPORT_COPY_EMAIL].map((value) => String(value || "").trim().toLowerCase()).filter(Boolean))];
+  const result = await postResend(input.apiKey, to, `[Support] ${input.subject} — ${input.email}`, buildContactMessageEmailHtml(input)).catch((e) => { console.error("contact message email failed:", e); return { ok: false, status: 0 }; });
+  if (!result.ok) console.error("contact message email failed:", result.status);
+}
+
+export type AccountSecurityInput = { apiKey: string; to: string; name: string; email: string; event: string; timestamp?: string; supportEmail?: string };
+
+export async function sendAccountSecurityEmail(input: AccountSecurityInput): Promise<void> {
+  const rendered = renderEmail({
+    title: "Security notification for your account",
+    preheader: `${input.event} — ${input.email}`,
+    description: `Hi ${input.name}, a security-relevant change was made to your Generic PCs account. If this was not you, contact support immediately.`,
+    badge: "Account security",
+    sections: [{ title: "Change details", rows: [
+      { label: "Event", value: input.event },
+      { label: "Account email", value: input.email },
+      { label: "Customer name", value: input.name },
+      { label: "Timestamp", value: input.timestamp ?? "Not available" },
+    ] }],
+    cta: { label: "Review account", url: "https://genericpcs.com/profile" },
+    secondaryCta: { label: "Contact support", url: `mailto:${input.supportEmail ?? SUPPORT_COPY_EMAIL}`, secondary: true },
+    reason: "You are receiving this because your Generic PCs account security settings changed.",
+  });
+  await postResend(input.apiKey, input.to, `Security notification — ${input.event}`, rendered.html, undefined, { text: rendered.text }).catch((e) => console.error("account security email failed:", e));
+}
+
+export type WelcomeEmailInput = { apiKey: string; to: string; name: string; email: string; createdAt?: string; verificationUrl?: string; supportEmail?: string };
+
+export async function sendWelcomeEmail(input: WelcomeEmailInput): Promise<void> {
+  const rendered = renderEmail({
+    title: "Welcome to Generic PCs",
+    preheader: "Your account is created. Verify your email to finish setup.",
+    description: `Hi ${input.name}, welcome to Generic PCs. You are receiving this because an account was created with this email address. Verify your email to access orders, saved builds, and support.`,
+    badge: "Account",
+    sections: [{ title: "Account details", rows: [
+      { label: "Name", value: input.name },
+      { label: "Email", value: input.email },
+      { label: "Member tier", value: "Member" },
+      { label: "Created", value: input.createdAt ?? "Not available" },
+    ] }],
+    cta: { label: "Verify email and continue", url: input.verificationUrl ?? "https://genericpcs.com/verify-otp" },
+    reason: "You are receiving this because someone created a Generic PCs account with this email address.",
+    supportEmail: input.supportEmail,
+  });
+  await postResend(input.apiKey, input.to, "Welcome to Generic PCs — verify your email", rendered.html, undefined, { text: rendered.text, replyTo: input.supportEmail ?? SUPPORT_COPY_EMAIL }).catch((e) => console.error("welcome email failed:", e));
+}
+
+export type SupportAcknowledgementInput = { apiKey: string; to: string; name: string; email: string; subject: string; message: string; ticketRef: string; submittedAt: string; country?: string | null; category?: string | null; relatedOrder?: string | null; status?: string | null; supportEmail?: string };
+
+export async function sendSupportAcknowledgementEmail(input: SupportAcknowledgementInput): Promise<void> {
+  const rendered = renderEmail({
+    title: "We received your support request",
+    preheader: `Support request ${input.ticketRef} received. We aim to reply within one business day.`,
+    description: `Hi ${input.name}, thanks for contacting Generic PCs. You are receiving this because you submitted a support request. No action is required right now; keep reference ${input.ticketRef} for any follow-up.`,
+    badge: "Support request",
+    sections: [{ title: "Request details", rows: [
+      { label: "Ticket reference", value: input.ticketRef, mono: true },
+      { label: "Subject", value: input.subject },
+      { label: "Category", value: input.category ?? "General support" },
+      { label: "Related order", value: input.relatedOrder ?? "Not provided" },
+      { label: "Status", value: input.status ?? "Received" },
+      { label: "Submitted", value: input.submittedAt },
+      { label: "Customer", value: input.name },
+      { label: "Email", value: input.email },
+      { label: "Country", value: input.country ?? "Not provided" },
+    ] }, { title: "Your message", text: input.message }],
+    cta: { label: "Visit support center", url: "https://genericpcs.com/support" },
+    reason: "You are receiving this because you submitted a support request to Generic PCs.",
+  });
+  await postResend(input.apiKey, input.to, `Support request received — ${input.ticketRef}`, rendered.html, undefined, { text: rendered.text, replyTo: input.supportEmail ?? SUPPORT_COPY_EMAIL }).catch((e) => console.error("support acknowledgement email failed:", e));
 }
 
 export type OrderPlacedInput = {
@@ -908,6 +828,119 @@ export function buildOrderPlacedEmailHtml(input: OrderPlacedInput): string {
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
           </td></tr>`;
   return shell("Order received", "Order", body);
+}
+
+export type CustomBuildUpdateInput = {
+  apiKey: string;
+  to: string;
+  supportEmail?: string;
+  id: string;
+  name: string;
+  email: string;
+  contact?: string | null;
+  budget?: string | null;
+  requestText: string;
+  status: string;
+  quoteAmount?: number | null;
+  quoteCurrency?: string | null;
+  quoteMessage?: string | null;
+  quoteItems?: { name: string; spec?: string; price?: number; note?: string }[];
+  createdAt?: string | null;
+  updatedAt?: string | null;
+};
+
+export async function sendCustomBuildUpdateEmail(input: CustomBuildUpdateInput): Promise<{ ok: boolean; status: number }> {
+  const support = input.supportEmail ?? SUPPORT_COPY_EMAIL;
+  const currency = input.quoteCurrency || "USD";
+  const items = (input.quoteItems ?? []).map((item) => `${item.name}${item.spec ? `: ${item.spec}` : ""}${item.note ? ` — ${item.note}` : ""}${item.price === undefined ? "" : ` — ${money(item.price, currency)}`}`);
+  const rendered = renderEmail({
+    title: input.quoteAmount != null ? "Your custom build quote" : "Your custom build update",
+    preheader: input.quoteAmount != null ? `Custom build quote ${money(input.quoteAmount, currency)}. Review and add to cart.` : `Custom build request update: ${input.status}.`,
+    description: `Hi ${input.name}, we reviewed your custom build request. You are receiving this because you submitted a custom PC request to Generic PCs.`,
+    badge: "Custom build",
+    sections: [
+      { title: "Request", rows: [
+        { label: "Request reference", value: input.id.slice(0, 8), mono: true },
+        { label: "Status", value: input.status },
+        { label: "Submitted", value: input.createdAt ?? "Not available" },
+        { label: "Updated", value: input.updatedAt ?? "Not available" },
+        { label: "Customer email", value: input.email },
+        { label: "Customer phone", value: input.contact ?? "Not available" },
+        { label: "Requested budget", value: input.budget ?? "Not specified" },
+      ] },
+      ...(input.quoteAmount != null ? [{ title: "Quote", rows: [{ label: "Quote amount", value: money(input.quoteAmount, currency) }, { label: "Currency", value: currency }] }] : []),
+      ...(input.quoteMessage ? [{ title: "Admin notes", text: input.quoteMessage }] : []),
+      ...(items.length ? [{ title: "Suggested build items", text: items.join("\n"), html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;">${items.map((item) => `<tr><td style="padding:8px 0;border-bottom:1px solid ${BRAND.line};font-size:14px;color:${BRAND.body};">${escapeHtml(item)}</td></tr>`).join("")}</table>` }] : []),
+      { title: "Original request", text: input.requestText },
+    ],
+    cta: { label: input.quoteAmount != null ? "Review quote and add to cart" : "View custom builds", url: input.quoteAmount != null ? `https://genericpcs.com/custom-builds#${input.id}` : "https://genericpcs.com/custom-builds" },
+    footerNote: `Questions? Reply to this email or contact ${support}.`,
+  });
+  const supportRendered = renderEmail({
+    title: input.quoteAmount != null ? "Custom build quote sent" : "Custom build update sent",
+    preheader: `Custom build request ${input.id.slice(0, 8)} — ${input.status}.`,
+    description: `A custom build update was sent to ${input.email}.`,
+    badge: "Internal notification",
+    audience: "internal",
+    sections: [...renderedTextSections(input, currency, items)],
+    cta: { label: "Review custom build", url: `https://genericpcs.com/admin#custom-build-${input.id}` },
+  });
+  const results = await Promise.allSettled([
+    postResend(input.apiKey, input.to, input.quoteAmount != null ? `Your custom build quote — ${money(input.quoteAmount, currency)}` : `Custom build update — ${input.status}`, rendered.html, undefined, { text: rendered.text, replyTo: support }),
+    postResend(input.apiKey, support, `[CUSTOM BUILD] ${input.quoteAmount != null ? "Quote sent" : "Update sent"} — Request ${input.id.slice(0, 8)}`, supportRendered.html, undefined, { text: supportRendered.text, replyTo: input.email }),
+  ]);
+  const ok = results.every((r) => r.status === "fulfilled" && r.value.ok);
+  if (!ok) console.error("custom build update email failed", results.map((r) => r.status === "fulfilled" ? r.value : r.reason).map((r) => String(r)));
+  return { ok, status: 200 };
+}
+
+function renderedTextSections(input: CustomBuildUpdateInput, currency: string, items: string[]) {
+  return [{ title: "Request", rows: [{ label: "Reference", value: input.id.slice(0, 8) }, { label: "Customer", value: input.name }, { label: "Email", value: input.email }, { label: "Status", value: input.status }, { label: "Quote", value: input.quoteAmount == null ? "Not set" : money(input.quoteAmount, currency) }] }, { title: "Items", text: items.join("\n") || "Not specified" }];
+}
+
+export type PaymentFailureInput = {
+  apiKey: string;
+  to: string;
+  supportEmail?: string;
+  reference: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone?: string | null;
+  amount: number;
+  currency: string;
+  method: string;
+  provider: string;
+  failureReason: string;
+  paymentReference?: string | null;
+  orderDate?: string | null;
+  retryUrl?: string;
+};
+
+export async function sendPaymentFailureEmail(input: PaymentFailureInput): Promise<void> {
+  const rendered = renderEmail({
+    title: "Payment not completed",
+    preheader: `Payment for order ${input.reference} was not completed. No charge has been confirmed by Generic PCs.`,
+    description: `Hi ${input.customerName}, your payment for order ${input.reference} was not completed. You can review the order and try again.`,
+    badge: "Payment update",
+    sections: [{ title: "Payment details", rows: [
+      { label: "Order reference", value: input.reference, mono: true },
+      { label: "Attempted amount", value: money(input.amount, input.currency) },
+      { label: "Currency", value: input.currency },
+      { label: "Payment method", value: input.method },
+      { label: "Payment provider", value: input.provider },
+      { label: "Failure reason", value: input.failureReason },
+      { label: "Payment reference", value: input.paymentReference ?? input.reference, mono: true },
+      { label: "Order date", value: input.orderDate ?? "Not available" },
+      { label: "Customer", value: input.customerName },
+      { label: "Email", value: input.customerEmail },
+      { label: "Phone", value: input.customerPhone ?? "Not available" },
+    ] }],
+    cta: { label: "Review order", url: input.retryUrl ?? "https://genericpcs.com/checkout" },
+    reason: "You are receiving this because a payment attempt for your Generic PCs order was not completed.",
+  });
+  const support = normalizeSupportEmail(input.supportEmail) ?? SUPPORT_COPY_EMAIL;
+  await postResend(input.apiKey, input.to, `Payment not completed — order ${input.reference}`, rendered.html, undefined, { text: rendered.text }).catch((e) => console.error("payment failure email failed:", e));
+  await postResend(input.apiKey, support, `[PAYMENT ALERT] Payment failed — ${input.reference}`, rendered.html, undefined, { text: rendered.text, replyTo: input.customerEmail }).catch((e) => console.error("payment failure admin alert failed:", e));
 }
 
 export async function sendOrderPlacedEmail(input: OrderPlacedInput): Promise<void> {

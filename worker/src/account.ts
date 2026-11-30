@@ -173,6 +173,21 @@ export async function handleRegister(request: Request, env: Env) {
 
   // No app session is issued here. The account is unverified; only the OTP
   // exchange may grant a session.
+  if (env.RESEND_API_KEY) {
+    const { sendWelcomeEmail } = await import("./email");
+    const { resolveSupportEmail } = await import("./email");
+    const supportEmail = await resolveSupportEmail(env).catch(() => undefined);
+    await sendWelcomeEmail({
+      apiKey: env.RESEND_API_KEY,
+      to: email,
+      name,
+      email,
+      createdAt,
+      verificationUrl: "https://genericpcs.com/verify-otp",
+      supportEmail,
+    }).catch((error) => console.error("welcome email failed:", error instanceof Error ? error.message : String(error)));
+  }
+
   return json(
     {
       needsVerification: true,
@@ -340,6 +355,25 @@ export async function handleUpdateMe(request: Request, env: Env) {
   )
     .bind(name, email, phone, country, postalCode, user.id)
     .run();
+
+  if (env.RESEND_API_KEY) {
+    const { sendAccountSecurityEmail } = await import("./email");
+    const { resolveSupportEmail } = await import("./email");
+    const supportEmail = await resolveSupportEmail(env).catch(() => undefined);
+    const changed = [
+      user.name !== name ? "name" : "",
+      user.email !== email ? `email (${user.email} → ${email})` : "",
+    ].filter(Boolean).join(", ") || "account details";
+    await sendAccountSecurityEmail({
+      apiKey: env.RESEND_API_KEY,
+      to: email,
+      name,
+      email,
+      event: `Account details changed: ${changed}`,
+      timestamp: new Date().toISOString(),
+      supportEmail,
+    }).catch((error) => console.error("account security email failed:", error instanceof Error ? error.message : String(error)));
+  }
 
   const row = await env.DB.prepare(
     `SELECT id, email, name, phone, country, postal_code, tier, email_verified, created_at

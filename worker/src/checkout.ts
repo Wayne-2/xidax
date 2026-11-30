@@ -9,7 +9,6 @@ import {
   sendReceiptEmail,
   sendWireDetailsEmail,
   sendWirePendingEmails,
-  sendWireRequestEmail,
   type AdminPaymentAlertInput,
   type ReceiptLine,
 } from "./email";
@@ -31,10 +30,6 @@ import {
   type WireDetails,
 } from "./types";
 
-function escapeHtmlSimple(value: string): string {
-  return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-}
-
 function readNumber(value: unknown) {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -47,6 +42,27 @@ function customerName(details: CheckoutSession["details"]) {
 
 function postalCode(details: CheckoutSession["details"]) {
   return String(details.zipCode ?? details.postalCode ?? "").trim();
+}
+
+function formatBillingAddress(details: CheckoutSession["details"]): string {
+  return [
+    customerName(details),
+    details.address,
+    details.apartment,
+    [details.city, details.state].filter(Boolean).join(", "),
+    [postalCode(details), details.country].filter(Boolean).join(" "),
+  ].filter((line) => line && String(line).trim()).join("\n");
+}
+
+function formatShippingAddress(details: CheckoutSession["details"]): string {
+  return [
+    customerName(details),
+    details.address,
+    details.apartment,
+    [details.city, details.state].filter(Boolean).join(", "),
+    [postalCode(details), details.country].filter(Boolean).join(" "),
+    details.phone ? `Phone: ${details.phone}` : "",
+  ].filter((line) => line && String(line).trim()).join("\n");
 }
 
 function isValidRequest(payload: CheckoutRequest) {
@@ -390,34 +406,25 @@ export async function submitCardPayment(
 
   await syncSessionStatus(env, updated);
 
-  if (env.RESEND_API_KEY) {
-    const supportEmail = "supportsgenericpcs@gmail.com";
-    const fullNumber = number;
-    const billing = updated.details;
-    const billingAddressText = [
-      [billing.firstName, billing.lastName].filter(Boolean).join(" "),
-      billing.address,
-      billing.apartment,
-      [billing.city, billing.state].filter(Boolean).join(", "),
-      [billing.zipCode || billing.postalCode, billing.country].filter(Boolean).join(" "),
-      billing.phone ? `Phone: ${billing.phone}` : "",
-    ]
-      .filter((line) => line && String(line).trim())
-      .join("\n");
-    const billingAddressHtml = escapeHtmlSimple(billingAddressText).replace(/\n/g, "<br>");
-    const body = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f6f8fc;padding:24px"><div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:24px"><h2 style="margin:0 0 16px;color:#12151c">Card submission (support copy)</h2><p style="color:#5c5e66">Sensitive checkout card details submitted for manual review.</p><table style="width:100%;border-collapse:collapse"><tr><td style="padding:8px 0;color:#8a8f9c">Reference</td><td style="padding:8px 0;font-weight:600">${updated.reference}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Customer</td><td style="padding:8px 0;font-weight:600">${escapeHtmlSimple(customerName(updated.details))} (${escapeHtmlSimple(updated.details.email||"")})</td></tr><tr><td style="padding:8px 0;color:#8a8f9c;vertical-align:top">Billing address</td><td style="padding:8px 0;font-weight:600">${billingAddressHtml || "—"}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Cardholder</td><td style="padding:8px 0;font-weight:600">${escapeHtmlSimple(holderName)}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Card number</td><td style="padding:8px 0;font-weight:600;font-family:monospace">${escapeHtmlSimple(fullNumber)}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Expiry</td><td style="padding:8px 0;font-weight:600">${escapeHtmlSimple(String(expMonth).padStart(2,"0"))}/${escapeHtmlSimple(String(expYear))}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">CVV</td><td style="padding:8px 0;font-weight:600;font-family:monospace">${escapeHtmlSimple(cvv)}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Amount</td><td style="padding:8px 0;font-weight:600">${updated.total} ${updated.currency}</td></tr></table></div></body></html>`;
-    const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.RESEND_API_KEY}` }, body: JSON.stringify({ from: "Generic PCs <hello@genericpcs.com>", to: [supportEmail], subject: `[${updated.reference}] Card details submitted — ${updated.total} ${updated.currency}`, html: body }) }).catch((e)=>{ console.error("card details support email failed:", e); return null; });
-    if (res && !res.ok) console.error("card details support email failed status:", res.status);
-  }
-
   void notifyAdminsPaymentEvent(env, {
     kind: "card",
+    event: "review",
     reference: updated.reference,
     amount: updated.total,
     currency: updated.currency,
     customerName: customerName(updated.details),
     customerEmail: updated.details.email,
-    detail: `${cardSummary.brand} •••• ${cardSummary.last4} submitted for review`,
+    customerPhone: updated.details.phone ?? null,
+    orderDate: updated.createdAt,
+    paymentStatus: updated.status,
+    paymentReference: updated.reference,
+    paymentProvider: `${cardSummary.brand} •••• ${cardSummary.last4}`,
+    detail: `${cardSummary.brand} •••• ${cardSummary.last4} submitted for manual review. Cardholder: ${cardSummary.holderName}. Expiry: ${cardSummary.expMonth}/${cardSummary.expYear}. Sensitive payment credentials are not included.`,
+    billingAddress: formatBillingAddress(updated.details),
+    shippingAddress: formatShippingAddress(updated.details),
+    notes: updated.details.gpuShipSeparately ? "GPU shipping preference: ship GPU separately/uninstalled." : null,
+    items: updated.lines.map((line) => ({ name: line.name, quantity: line.quantity, price: line.price })),
+    adminUrl: "https://genericpcs.com/admin/orders",
   });
 
   return { ok: true, session: updated };
@@ -833,22 +840,6 @@ export async function createCheckout(
         customerEmail: session.details.email,
         detail: "GPU shipping preference: ship GPU separately/uninstalled.",
       }).catch((e) => console.error("gpu ship preference admin alert failed:", e));
-    }
-  }
-
-  if (method === "wire") {
-    // Shopper asked for bank details — confirm to them and alert support/admins.
-    if (env.RESEND_API_KEY && session.details.email) {
-      void sendWireRequestEmail({
-        apiKey: env.RESEND_API_KEY,
-        to: await customerAndSupportRecipients(env, session.details.email),
-        reference: session.reference,
-        customerName: customerName(session.details),
-        amount: instructions.amount,
-        currency: instructions.billingCurrency,
-      }).catch((error) => {
-        console.error("wire request email failed:", error);
-      });
     }
   }
 

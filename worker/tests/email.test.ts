@@ -6,7 +6,6 @@ import {
   buildAdminPaymentAlertHtml,
   buildVerificationEmailHtml,
   buildWireDetailsEmailHtml,
-  buildWireRequestEmailHtml,
   customerAndSupportRecipients,
 } from "../src/email";
 
@@ -99,29 +98,6 @@ describe("wire details email", () => {
     expect(html).toContain("FBNINGLA");
     expect(html).toContain("PCM-ABC123");
     expect(html).toContain("1999.00 USD");
-  });
-
-  it("is a complete html document", () => {
-    expect(html).toContain("<!doctype html>");
-    expect(html).toContain("</html>");
-  });
-});
-
-describe("wire request email", () => {
-  const html = buildWireRequestEmailHtml({
-    apiKey: "test",
-    to: "customer@example.com",
-    reference: "PCM-REQ01",
-    customerName: "Wayne",
-    amount: "2499.00",
-    currency: "USD",
-  });
-
-  it("confirms the shopper's bank-details request", () => {
-    expect(html).toContain("Bank details requested");
-    expect(html).toContain("PCM-REQ01");
-    expect(html).toContain("Wayne");
-    expect(html).toContain("2499.00 USD");
   });
 
   it("is a complete html document", () => {
