@@ -51,20 +51,33 @@ export default function AdminGiveaway() {
     event.preventDefault();
 
     if (saving || loading) return;
-    if (!closesAtInput) {
+
+    const closesAtValue = closesAtInput.trim();
+
+    if (!closesAtValue) {
       toast.error("Pick a closing time for the giveaway.");
+      return;
+    }
+
+    const parsedClosesAt = new Date(closesAtValue);
+
+    if (Number.isNaN(parsedClosesAt.getTime())) {
+      toast.error("Enter a valid closing time.");
       return;
     }
 
     setSaving(true);
 
     try {
-      const result = await updateAdminGiveawayClosing(new Date(closesAtInput).toISOString());
+      const result = await updateAdminGiveawayClosing(parsedClosesAt.toISOString());
       setStatus(result.status);
       toast.success("Giveaway closing time updated.");
     } catch (error) {
-      const payload = error as { error?: string };
-      toast.error(payload.error ?? "Could not update the giveaway closing time.");
+      console.error("update giveaway closing failed", error);
+      const payload = error as { error?: string; message?: string };
+      toast.error(
+        payload.error || payload.message || "Could not update the giveaway closing time."
+      );
     } finally {
       setSaving(false);
     }
