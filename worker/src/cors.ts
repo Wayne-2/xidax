@@ -45,7 +45,7 @@ export function corsHeaders(
   const allowed = isOriginAllowed(origin, env);
 
   const headers: Record<string, string> = {
-    "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+    "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
     // Custom headers used by the browser: x-cart-id (cart) and
     // x-chat-session (support chat). Missing these makes the CORS preflight
     // fail, so those requests are blocked before they reach the Worker.
