@@ -74,9 +74,12 @@ export default function AdminGiveaway() {
       toast.success("Giveaway closing time updated.");
     } catch (error) {
       console.error("update giveaway closing failed", error);
-      const payload = error as { error?: string; message?: string };
+      const payload = error as { error?: string; message?: string } | null;
       toast.error(
-        payload.error || payload.message || "Could not update the giveaway closing time."
+        payload?.error ||
+          payload?.message ||
+          (typeof error === "string" ? error : "") ||
+          "Could not update the giveaway closing time."
       );
     } finally {
       setSaving(false);
