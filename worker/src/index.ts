@@ -105,7 +105,7 @@ import {
   type CatalogKind,
 } from "./catalog";
 import { sendContactMessageEmail, sendVerificationEmail } from "./email";
-import { createCustomBuildRequest, listCustomBuildRequests, listMyCustomBuildRequests, updateCustomBuildRequest } from "./custom-builds";
+import { clearCustomBuildQuote, clearMyCustomBuildQuote, createCustomBuildRequest, listCustomBuildRequests, listMyCustomBuildRequests, updateCustomBuildRequest } from "./custom-builds";
 import {
   checkOTPStatus,
   ensureInitialized,
@@ -936,6 +936,12 @@ const worker = {
           return jsonWithCors(await listCustomBuildRequests(env), request, env);
         }
         const customBuildMatch = path.match(/^\/api\/admin\/custom-build-requests\/([^/]+)$/);
+        const customBuildQuoteMatch = path.match(/^\/api\/admin\/custom-build-requests\/([^/]+)\/quote$/);
+        if (request.method === "DELETE" && customBuildQuoteMatch) {
+          const result = await clearCustomBuildQuote(env, customBuildQuoteMatch[1]);
+          if (!result.ok) return jsonWithCors({ error: result.error }, request, env, result.status);
+          return jsonWithCors(result, request, env);
+        }
         if (request.method === "PATCH" && customBuildMatch) {
           const body = await readJson(request);
           if (!body) return jsonWithCors({ error: "Invalid request." }, request, env, 400);
@@ -1840,6 +1846,16 @@ const worker = {
         const user = token ? await findUserByToken(env, token) : null;
         if (!user) return json({ error: "Not signed in." }, 401);
         return json(await listMyCustomBuildRequests(env, user.id, user.email));
+      }
+
+      const myCustomBuildQuoteMatch = path.match(/^\/api\/me\/custom-build-requests\/([^/]+)\/quote$/);
+      if (request.method === "DELETE" && myCustomBuildQuoteMatch) {
+        const token = readToken(request);
+        const user = token ? await findUserByToken(env, token) : null;
+        if (!user) return json({ error: "Not signed in." }, 401);
+        const result = await clearMyCustomBuildQuote(env, myCustomBuildQuoteMatch[1], user.id, user.email);
+        if (!result.ok) return json({ error: result.error }, result.status);
+        return json(result);
       }
 
       if (request.method === "POST" && path === "/api/messages") {

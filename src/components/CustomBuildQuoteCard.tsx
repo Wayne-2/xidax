@@ -1,33 +1,37 @@
 "use client";
 
-import Link from "next/link";
 import ExpandableContent from "@/components/ExpandableContent";
-import ProductImageGrid from "@/components/ProductImageGrid";
 import SpecList from "@/components/SpecList";
 import { useCart } from "@/components/CartProvider";
 import { useRegion } from "@/components/RegionProvider";
 import { cartItemFromCustomBuildRequest } from "@/data/cart";
 import type { CustomBuildRequest } from "@/lib/api";
 
-export default function CustomBuildQuoteCard({ request }: { request: CustomBuildRequest }) {
+export default function CustomBuildQuoteCard({
+  request,
+  onRemove,
+}: {
+  request: CustomBuildRequest;
+  onRemove?: (id: string) => void | Promise<void>;
+}) {
   const { formatMoney } = useRegion();
-  const { items, add } = useCart();
+  const { items, add, remove } = useCart();
   const item = cartItemFromCustomBuildRequest(request);
   const inCart = items.some((entry) => entry.id === item.id);
   const price = Number(request.quote_amount ?? 0);
-  const href = `/custom-builds#${request.id}`;
   const name = item.name;
   const quoteItems = request.quote_items ?? [];
   const specs = quoteItems
     .map((quoteItem) => `${quoteItem.name}${quoteItem.spec ? `: ${quoteItem.spec}` : ""}${quoteItem.note ? ` — ${quoteItem.note}` : ""}`)
     .filter(Boolean);
 
+  async function handleRemove() {
+    if (inCart) remove(item.id);
+    await onRemove?.(request.id);
+  }
+
   return (
     <article id={request.id} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#dce3ee] bg-[#eaf0f8] shadow-card transition-colors hover:border-[#5865F2]/60 hover:shadow-card-hover">
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#dce3ee]">
-        <ProductImageGrid images={[]} alt={name} interactive={false} />
-      </div>
-
       <div className="flex flex-1 flex-col gap-3 p-5">
         <span className="inline-flex w-fit rounded-full bg-[#5865F2]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#5865F2]">
           Custom quote
@@ -35,9 +39,9 @@ export default function CustomBuildQuoteCard({ request }: { request: CustomBuild
 
         <ExpandableContent collapsedHeight={150} label="details">
           <div className="space-y-3">
-            <Link href={href} className="block text-base font-semibold leading-snug text-[#2e3338] transition-colors hover:text-[#5865F2]">
+            <p className="block text-base font-semibold leading-snug text-[#2e3338]">
               {name}
-            </Link>
+            </p>
             {request.quote_message ? <p className="text-sm leading-relaxed text-[#5c5e66]">{request.quote_message}</p> : null}
             <SpecList items={specs.length ? specs : [`Custom build request #${request.id.slice(0, 8)}`, `Requested budget: ${request.budget || "Not specified"}`]} className="pt-1" />
           </div>
@@ -63,9 +67,13 @@ export default function CustomBuildQuoteCard({ request }: { request: CustomBuild
             {inCart ? "In cart" : "Add to Cart"}
           </button>
 
-          <Link href={href} className="inline-flex h-11 items-center justify-center rounded-lg border border-[#d2dbe8] bg-white px-4 text-sm font-semibold text-[#5c5e66] transition-colors hover:border-[#5865F2]/40 hover:text-[#2e3338]">
-            View
-          </Link>
+          <button
+            type="button"
+            onClick={() => void handleRemove()}
+            className="inline-flex h-11 items-center justify-center rounded-lg border border-[#d2dbe8] bg-white px-4 text-sm font-semibold text-[#5c5e66] transition-colors hover:border-[#DC2626]/40 hover:text-[#B91C1C]"
+          >
+            Remove
+          </button>
         </div>
       </div>
     </article>

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
-import { fetchAdminCustomBuildRequests, updateAdminCustomBuildRequest, type AdminCustomBuildRequest, type AdminCustomBuildQuoteItem } from "@/lib/admin-api";
+import { clearAdminCustomBuildQuote, fetchAdminCustomBuildRequests, updateAdminCustomBuildRequest, type AdminCustomBuildRequest, type AdminCustomBuildQuoteItem } from "@/lib/admin-api";
 
 const STATUSES = ["new","reviewing","quoted","awaiting_payment","paid","building","shipped","completed","cancelled"];
 
@@ -27,6 +27,17 @@ export default function AdminCustomBuilds() {
 
   function patchDraft(id: string, patch: Partial<AdminCustomBuildRequest> & { send_email?: boolean }) {
     setDrafts((d) => ({ ...d, [id]: { ...d[id], ...patch } }));
+  }
+
+  async function clearQuote(id: string) {
+    setSavingId(id);
+    try {
+      await clearAdminCustomBuildQuote(id);
+      setRequests((prev) => prev.map((r) => r.id === id ? { ...r, quote_amount: null, quote_currency: "USD", quote_message: null, quote_items: [] } : r));
+      setDrafts((prev) => ({ ...prev, [id]: { ...prev[id], quote_amount: null, quote_currency: "USD", quote_message: "", quote_items: [emptyItem()] } }));
+      toast.success("Quote removed.");
+    } catch (e) { toast.error((e as { error?: string }).error || "Could not remove quote."); }
+    finally { setSavingId(null); }
   }
 
   async function save(id: string) {
@@ -84,6 +95,7 @@ export default function AdminCustomBuilds() {
 
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 text-sm text-[#5c5e66]"><input type="checkbox" checked={d.send_email !== false} onChange={(e)=>patchDraft(r.id,{send_email:e.target.checked})} className="h-4 w-4" />Email customer + support copy</label>
+                  <button disabled={savingId===r.id} onClick={()=>void clearQuote(r.id)} className="h-10 rounded-xl border border-[#DC2626]/40 px-5 text-sm font-semibold text-[#B91C1C] disabled:opacity-60">Remove</button>
                   <button disabled={savingId===r.id} onClick={()=>void save(r.id)} className="ml-auto h-10 rounded-xl bg-[#5865F2] px-5 text-sm font-semibold text-white disabled:opacity-60">{savingId===r.id?"Saving...":"Save & send update"}</button>
                 </div>
               </article>

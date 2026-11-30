@@ -559,6 +559,9 @@ export function fetchAdminCustomBuildRequests() { return adminFetch<{ requests: 
 export function updateAdminCustomBuildRequest(id: string, patch: Partial<Pick<AdminCustomBuildRequest,"status"|"admin_notes"|"quote_amount"|"quote_currency"|"quote_message"|"quote_items">> & { send_email?: boolean }) {
   return adminFetch<{ ok: boolean; request: AdminCustomBuildRequest }>(`/api/admin/custom-build-requests/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
 }
+export function clearAdminCustomBuildQuote(id: string) {
+  return adminFetch<{ ok: boolean }>(`/api/admin/custom-build-requests/${id}/quote`, { method: "DELETE" });
+}
 
 export type AdminPromo = { id:string; code:string; discount:number; active:boolean; description:string|null; startsAt:string|null; expiresAt:string|null; createdAt:string; updatedAt:string };
 export function fetchAdminPromos() { return adminFetch<{ promos: AdminPromo[] }>("/api/admin/promos"); }

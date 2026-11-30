@@ -370,6 +370,10 @@ export async function fetchMyCustomBuildRequests(token: string) {
   return accountRequest<{ requests: CustomBuildRequest[] }>("/api/me/custom-build-requests", { token });
 }
 
+export async function clearMyCustomBuildQuote(token: string, id: string) {
+  return accountRequest<{ ok: boolean }>(`/api/me/custom-build-requests/${encodeURIComponent(id)}/quote`, { method: "DELETE", token });
+}
+
 export async function createAccountProduct(
   token: string,
   payload: {

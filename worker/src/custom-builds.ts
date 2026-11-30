@@ -77,6 +77,28 @@ async function sendQuoteEmail(env: Env, req: CustomBuildRequestRow) {
 
 function escapeHtml(v: string) { return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
+export async function clearMyCustomBuildQuote(env: Env, id: string, userId: string, email: string): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare(
+    `UPDATE custom_build_requests
+        SET quote_amount=NULL, quote_currency='USD', quote_message=NULL, quote_items=NULL, updated_at=?4
+      WHERE id=?1 AND (user_id=?2 OR (user_id IS NULL AND LOWER(email)=?3))`
+  ).bind(id, userId, email.toLowerCase(), now).run();
+  if (!result.meta.changes) return { ok: false, error: "Request not found.", status: 404 };
+  return { ok: true };
+}
+
+export async function clearCustomBuildQuote(env: Env, id: string): Promise<{ ok: true } | { ok: false; error: string; status: number }> {
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare(
+    `UPDATE custom_build_requests
+        SET quote_amount=NULL, quote_currency='USD', quote_message=NULL, quote_items=NULL, updated_at=?2
+      WHERE id=?1`
+  ).bind(id, now).run();
+  if (!result.meta.changes) return { ok: false, error: "Not found.", status: 404 };
+  return { ok: true };
+}
+
 export async function updateCustomBuildRequest(env: Env, id: string, patch: Record<string, unknown>) {
   const existing = await env.DB.prepare(`SELECT * FROM custom_build_requests WHERE id=?1`).bind(id).first<Record<string, unknown>>();
   if (!existing) return { ok: false as const, error: "Not found.", status: 404 };
