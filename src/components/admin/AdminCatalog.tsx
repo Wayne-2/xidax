@@ -24,6 +24,7 @@ type Form = {
   originalPrice: number;
   badge: string;
   stock: string;
+  stockCount: number | null;
   category: string;
   images: string[];
   specs: Spec[];
@@ -42,6 +43,7 @@ const EMPTY: Form = {
   originalPrice: 0,
   badge: "",
   stock: "in-stock",
+  stockCount: null,
   category: "gaming",
   images: [],
   specs: [],
@@ -113,6 +115,10 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
       originalPrice: Number(d.originalPrice ?? 0),
       badge: String(d.badge ?? ""),
       stock: String(d.stock ?? "in-stock"),
+      stockCount:
+        typeof d.stockCount === "number" && Number.isFinite(d.stockCount)
+          ? Math.floor(d.stockCount)
+          : null,
       category: String(d.category ?? "gaming"),
       images: Array.isArray(d.images) ? (d.images as string[]) : d.image ? [String(d.image)] : [],
       specs: Array.isArray(d.specs)
@@ -167,6 +173,7 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
         originalPrice: form.originalPrice || undefined,
         badge: form.badge || undefined,
         stock: form.stock,
+        stockCount: form.stockCount,
         category: form.category,
         images: form.images,
         specs: form.specs.filter((s) => s.label && s.value),
@@ -267,7 +274,7 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
             </Field>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Category">
               <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={inputClass}>
                 {(isLaptop ? LAPTOP_CATEGORIES : CONSOLE_CATEGORIES).map((category) => (
@@ -282,6 +289,26 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
                   Built to order
                 </option>
               </select>
+            </Field>
+            <Field label="Stock quantity">
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={form.stockCount ?? ""}
+                placeholder="Unlimited"
+                disabled={form.stock !== "in-stock"}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    stockCount:
+                      e.target.value === ""
+                        ? null
+                        : Math.max(0, Math.floor(Number(e.target.value))),
+                  })
+                }
+                className={inputClass}
+              />
             </Field>
           </div>
 

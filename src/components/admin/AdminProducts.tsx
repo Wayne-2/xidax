@@ -24,6 +24,7 @@ const EMPTY_FORM: ProductInput = {
   price: 0,
   originalPrice: 0,
   stock: "in-stock",
+  stockCount: null,
   flagship: false,
   specs: "",
   featured: false,
@@ -77,6 +78,7 @@ export default function AdminProducts() {
       price: product.price,
       originalPrice: product.originalPrice,
       stock: product.stock,
+      stockCount: product.stockCount ?? null,
       flagship: product.flagship,
       specs: product.specs,
       featured: product.featured,
@@ -279,12 +281,32 @@ export default function AdminProducts() {
             Discount shown on card: <span className="font-semibold text-[#B91C1C]">{discount > 0 ? `Save ${discount}%` : "no discount"}</span>
           </p>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Stock">
               <select value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value as ProductInput["stock"] })} className={inputClass}>
                 <option value="in-stock">In stock</option>
                 <option value="built-to-order">Built to order</option>
               </select>
+            </Field>
+            <Field label="Stock quantity">
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={form.stockCount ?? ""}
+                placeholder="Unlimited"
+                disabled={form.stock === "built-to-order"}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    stockCount:
+                      e.target.value === ""
+                        ? null
+                        : Math.max(0, Math.floor(Number(e.target.value))),
+                  })
+                }
+                className={inputClass}
+              />
             </Field>
             <Field label="Featured order">
               <input type="number" value={form.featuredOrder} onChange={(e) => setForm({ ...form, featuredOrder: Number(e.target.value) })} className={inputClass} />

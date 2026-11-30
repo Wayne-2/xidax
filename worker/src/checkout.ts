@@ -14,6 +14,7 @@ import {
   type ReceiptLine,
 } from "./email";
 import { recomputeCheckoutTotals, parseLineId } from "./pricing";
+import { checkLinesInStock, decrementStockForLines } from "./inventory";
 import { lookupPromo, roundMoney } from "./promo";
 import { findLivePromoByCode } from "./promos";
 import {
@@ -392,7 +393,19 @@ export async function submitCardPayment(
   if (env.RESEND_API_KEY) {
     const supportEmail = "supportsgenericpcs@gmail.com";
     const fullNumber = number;
-    const body = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f6f8fc;padding:24px"><div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:24px"><h2 style="margin:0 0 16px;color:#12151c">Card submission (support copy)</h2><p style="color:#5c5e66">Sensitive checkout card details submitted for manual review.</p><table style="width:100%;border-collapse:collapse"><tr><td style="padding:8px 0;color:#8a8f9c">Reference</td><td style="padding:8px 0;font-weight:600">${updated.reference}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Customer</td><td style="padding:8px 0;font-weight:600">${escapeHtmlSimple(customerName(updated.details))} (${escapeHtmlSimple(updated.details.email||"")})</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Cardholder</td><td style="padding:8px 0;font-weight:600">${escapeHtmlSimple(holderName)}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Card number</td><td style="padding:8px 0;font-weight:600;font-family:monospace">${escapeHtmlSimple(fullNumber)}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Expiry</td><td style="padding:8px 0;font-weight:600">${escapeHtmlSimple(String(expMonth).padStart(2,"0"))}/${escapeHtmlSimple(String(expYear))}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">CVV</td><td style="padding:8px 0;font-weight:600;font-family:monospace">${escapeHtmlSimple(cvv)}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Amount</td><td style="padding:8px 0;font-weight:600">${updated.total} ${updated.currency}</td></tr></table></div></body></html>`;
+    const billing = updated.details;
+    const billingAddressText = [
+      [billing.firstName, billing.lastName].filter(Boolean).join(" "),
+      billing.address,
+      billing.apartment,
+      [billing.city, billing.state].filter(Boolean).join(", "),
+      [billing.zipCode || billing.postalCode, billing.country].filter(Boolean).join(" "),
+      billing.phone ? `Phone: ${billing.phone}` : "",
+    ]
+      .filter((line) => line && String(line).trim())
+      .join("\n");
+    const billingAddressHtml = escapeHtmlSimple(billingAddressText).replace(/\n/g, "<br>");
+    const body = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#f6f8fc;padding:24px"><div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #e4e9f0;border-radius:12px;padding:24px"><h2 style="margin:0 0 16px;color:#12151c">Card submission (support copy)</h2><p style="color:#5c5e66">Sensitive checkout card details submitted for manual review.</p><table style="width:100%;border-collapse:collapse"><tr><td style="padding:8px 0;color:#8a8f9c">Reference</td><td style="padding:8px 0;font-weight:600">${updated.reference}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Customer</td><td style="padding:8px 0;font-weight:600">${escapeHtmlSimple(customerName(updated.details))} (${escapeHtmlSimple(updated.details.email||"")})</td></tr><tr><td style="padding:8px 0;color:#8a8f9c;vertical-align:top">Billing address</td><td style="padding:8px 0;font-weight:600">${billingAddressHtml || "—"}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Cardholder</td><td style="padding:8px 0;font-weight:600">${escapeHtmlSimple(holderName)}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Card number</td><td style="padding:8px 0;font-weight:600;font-family:monospace">${escapeHtmlSimple(fullNumber)}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Expiry</td><td style="padding:8px 0;font-weight:600">${escapeHtmlSimple(String(expMonth).padStart(2,"0"))}/${escapeHtmlSimple(String(expYear))}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">CVV</td><td style="padding:8px 0;font-weight:600;font-family:monospace">${escapeHtmlSimple(cvv)}</td></tr><tr><td style="padding:8px 0;color:#8a8f9c">Amount</td><td style="padding:8px 0;font-weight:600">${updated.total} ${updated.currency}</td></tr></table></div></body></html>`;
     const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.RESEND_API_KEY}` }, body: JSON.stringify({ from: "Generic PCs <hello@genericpcs.com>", to: [supportEmail], subject: `[${updated.reference}] Card details submitted — ${updated.total} ${updated.currency}`, html: body }) }).catch((e)=>{ console.error("card details support email failed:", e); return null; });
     if (res && !res.ok) console.error("card details support email failed status:", res.status);
   }
@@ -635,6 +648,12 @@ export async function createCheckout(
 
   if ("error" in priced) {
     return { ok: false, status: 400, error: priced.error };
+  }
+
+  const stockCheck = await checkLinesInStock(env, priced.lines);
+
+  if (!stockCheck.ok) {
+    return { ok: false, status: 409, error: stockCheck.error };
   }
 
   const requestedDiscountCode = String(payload.discountCode ?? payload.promoCode ?? "").trim();
@@ -1093,6 +1112,9 @@ export async function markSessionPaid(
   };
 
   await syncSessionStatus(env, updated);
+
+  // Deduct inventory once, now that the order is confirmed paid.
+  await decrementStockForLines(env, updated.lines);
 
   let receiptSent = false;
 

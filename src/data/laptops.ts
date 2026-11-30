@@ -26,6 +26,7 @@ export type Laptop = {
   originalPrice?: number;
   badge?: string;
   stock: "in-stock" | "built-in-order";
+  stockCount?: number | null;
   specs: LaptopSpec[];
   highlights: string[];
   promoCode?: string | null;

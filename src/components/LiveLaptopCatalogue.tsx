@@ -54,6 +54,11 @@ function normalizeLaptop(item: { id?: string; data?: Record<string, unknown> }):
     : [];
   const stockRaw = String(data.stock ?? "in-stock").trim();
   const stock = stockRaw === "built-in-order" ? "built-in-order" : "in-stock";
+  const rawStockCount = Number(data.stockCount);
+  const stockCount =
+    data.stockCount === null || data.stockCount === undefined || !Number.isFinite(rawStockCount)
+      ? null
+      : Math.floor(rawStockCount);
   const originalPrice = Number(data.originalPrice);
   const promoDiscount = Number(data.promoDiscount);
   const promoCode = typeof data.promoCode === "string" && data.promoCode.trim() ? data.promoCode.trim() : undefined;
@@ -70,6 +75,7 @@ function normalizeLaptop(item: { id?: string; data?: Record<string, unknown> }):
     originalPrice: Number.isFinite(originalPrice) && originalPrice > 0 ? originalPrice : undefined,
     badge: typeof data.badge === "string" && data.badge.trim() ? data.badge.trim() : undefined,
     stock,
+    stockCount,
     specs,
     highlights,
     promoCode,

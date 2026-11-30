@@ -48,6 +48,10 @@ export default function Catalogue() {
           price: Number(p.price ?? 0),
           originalPrice: Number(p.originalPrice ?? 0),
           stock: (p.stock === "built-to-order" ? "built-to-order" : "in-stock") as Prebuild["stock"],
+          stockCount:
+            typeof p.stockCount === "number" && Number.isFinite(p.stockCount)
+              ? Math.floor(p.stockCount)
+              : null,
           flagship: Boolean(p.flagship),
           specs: String(p.specs ?? ""),
           promoCode: typeof p.promoCode === "string" ? p.promoCode : null,

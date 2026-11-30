@@ -5,6 +5,7 @@ import { useRegion } from "@/components/RegionProvider";
 import { useCart } from "@/components/CartProvider";
 import { cartItemFromConsole } from "@/data/cart";
 import { type Console, type ConsoleCategory } from "@/data/consoles";
+import { isSoldOut } from "@/lib/stock";
 import ConsoleArtwork from "@/components/ConsoleArtwork";
 import ProductImageGrid from "@/components/ProductImageGrid";
 import { CartIcon } from "@/components/ConsoleIcons";
@@ -28,7 +29,8 @@ export default function ConsoleCard({
   const { formatMoney } = useRegion();
   const { items } = useCart();
   const accent = category.accent;
-  const inStock = consoleItem.stock === "in-stock";
+  const soldOut = isSoldOut(consoleItem.stock, consoleItem.stockCount);
+  const inStock = consoleItem.stock === "in-stock" && !soldOut;
   const discount = consoleItem.originalPrice
     ? Math.round((1 - consoleItem.price / consoleItem.originalPrice) * 100)
     : 0;
@@ -115,22 +117,25 @@ export default function ConsoleCard({
                 </>
               )}
             </div>
-            <span className={`text-[11px] font-semibold ${inStock ? "text-[#15803D]" : "text-[#B45309]"}`}>
-              {inStock ? "In stock" : "Built to order"}
+            <span className={`text-[11px] font-semibold ${soldOut ? "text-[#B91C1C]" : inStock ? "text-[#15803D]" : "text-[#B45309]"}`}>
+              {soldOut ? "Sold out" : inStock ? "In stock" : "Built to order"}
             </span>
           </div>
 
           <button
             type="button"
             onClick={() => onToggle(consoleItem)}
-            className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${
-              added
-                ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4]"
-                : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
+            disabled={soldOut}
+            className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${
+              soldOut
+                ? "bg-[#9aa3b2] text-white"
+                : added
+                  ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4]"
+                  : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
             }`}
           >
-            {added ? <CheckIcon className="h-4 w-4" /> : <CartIcon className="h-4 w-4" />}
-            {added ? "Added" : "Add"}
+            {soldOut ? null : added ? <CheckIcon className="h-4 w-4" /> : <CartIcon className="h-4 w-4" />}
+            {soldOut ? "Sold out" : added ? "Added" : "Add"}
           </button>
         </div>
       </div>

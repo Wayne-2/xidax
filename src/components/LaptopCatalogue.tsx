@@ -7,6 +7,7 @@ import { useCart } from "@/components/CartProvider";
 import { useRegion } from "@/components/RegionProvider";
 import { cartItemFromLaptop } from "@/data/cart";
 import { type Laptop, type LaptopCategory, type LaptopCategoryId } from "@/data/laptops";
+import { isSoldOut } from "@/lib/stock";
 import LaptopCard from "@/components/LaptopCard";
 import { CartIcon, ChevronRightIcon } from "@/components/ConsoleIcons";
 import { CheckIcon } from "@/components/BuildIcons";
@@ -144,10 +145,12 @@ export default function LaptopCatalogue({ categories, laptops, featured }: Lapto
   }, []);
 
   const featuredCategory = categories.find((category) => category.id === featured.category) ?? categories[0];
+  const featuredSoldOut = isSoldOut(featured.stock, featured.stockCount);
   const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
   function toggleLaptop(laptop: Laptop) {
+    if (isSoldOut(laptop.stock, laptop.stockCount)) return;
     const category = categories.find((entry) => entry.id === laptop.category) ?? categories[0];
     const item = cartItemFromLaptop(laptop, category);
     const isAdded = cartItems.some((entry) => entry.productId === laptop.id);
@@ -171,7 +174,13 @@ export default function LaptopCatalogue({ categories, laptops, featured }: Lapto
 
   const matchesExceptCategory = useCallback((product: Laptop) => {
     if (priceFilters.length > 0 && !priceFilters.some((value) => matchesPrice(product.price, value))) return false;
-    if (stockFilters.length > 0 && !stockFilters.includes(product.stock)) return false;
+    if (stockFilters.length > 0) {
+      const soldOut = isSoldOut(product.stock, product.stockCount);
+      const matchesStock = stockFilters.some((value) =>
+        value === "in-stock" ? product.stock === "in-stock" && !soldOut : product.stock === value
+      );
+      if (!matchesStock) return false;
+    }
     return true;
   }, [priceFilters, stockFilters]);
 
@@ -303,9 +312,9 @@ export default function LaptopCatalogue({ categories, laptops, featured }: Lapto
                     <span className="text-3xl font-bold tracking-tight" style={{ color: featuredCategory.accent }}>{formatMoney(featured.price)}</span>
                     <span className="ml-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#80848e]">Free shipping</span>
                   </div>
-                  <button type="button" aria-pressed={cartItems.some((entry) => entry.productId === featured.id)} aria-label={cartItems.some((entry) => entry.productId === featured.id) ? `Remove ${featured.name} from cart` : `Add ${featured.name} to cart`} onClick={() => toggleLaptop(featured)} className={`inline-flex h-12 touch-manipulation items-center justify-center gap-2 rounded-lg px-7 text-sm font-semibold transition-colors ${cartItems.some((entry) => entry.productId === featured.id) ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15" : "bg-[#5865F2] text-white hover:bg-[#4752C4]"}`}>
-                    {cartItems.some((entry) => entry.productId === featured.id) ? <CheckIcon className="h-4 w-4" /> : <CartIcon className="h-4 w-4" />}
-                    {cartItems.some((entry) => entry.productId === featured.id) ? "In cart" : "Add to cart"}
+                  <button type="button" aria-pressed={cartItems.some((entry) => entry.productId === featured.id)} aria-label={featuredSoldOut ? `${featured.name} is sold out` : cartItems.some((entry) => entry.productId === featured.id) ? `Remove ${featured.name} from cart` : `Add ${featured.name} to cart`} onClick={() => toggleLaptop(featured)} disabled={featuredSoldOut} className={`inline-flex h-12 touch-manipulation items-center justify-center gap-2 rounded-lg px-7 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${featuredSoldOut ? "bg-[#9aa3b2] text-white" : cartItems.some((entry) => entry.productId === featured.id) ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15" : "bg-[#5865F2] text-white hover:bg-[#4752C4]"}`}>
+                    {featuredSoldOut ? null : cartItems.some((entry) => entry.productId === featured.id) ? <CheckIcon className="h-4 w-4" /> : <CartIcon className="h-4 w-4" />}
+                    {featuredSoldOut ? "Sold out" : cartItems.some((entry) => entry.productId === featured.id) ? "In cart" : "Add to cart"}
                   </button>
                 </div>
               </div>

@@ -10,6 +10,7 @@ export type Prebuild = {
   price: number;
   originalPrice: number;
   stock: PrebuildStock;
+  stockCount?: number | null;
   flagship: boolean;
   specs: string;
   promoCode?: string | null;

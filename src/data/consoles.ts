@@ -33,6 +33,7 @@ export type Console = {
   originalPrice?: number;
   badge?: ConsoleBadge;
   stock: "in-stock" | "built-to-order";
+  stockCount?: number | null;
   specs: { label: string; value: string }[];
   highlights: string[];
   promoCode?: string | null;

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import PrebuildCard from "@/components/PrebuildCard";
 import { ChevronRightIcon } from "@/components/ConsoleIcons";
 import { CloseIcon } from "@/components/SupportIcons";
 import type { Prebuild } from "@/data/prebuilds";
+import { isSoldOut } from "@/lib/stock";
 import { useRegion } from "@/components/RegionProvider";
 
 export type PlatformFilter = "all" | "intel" | "amd";
@@ -76,6 +77,36 @@ const sortOptions: { value: SortKey; label: string }[] = [
 function matchesPrice(price: number, rangeValue: string) {
   const range = priceRanges.find((item) => item.value === rangeValue);
   return range ? price >= range.min && price <= range.max : false;
+}
+
+/**
+ * Extracts the graphics card description from a product's spec string. Admin
+ * products store tagged specs ("Graphics card: GeForce RTX 4070"), while the
+ * legacy landing-page data is a flat " · "-separated list, so fall back to the
+ * whole string when no tagged value is present.
+ */
+function graphicsCardOf(product: Prebuild): string {
+  const specs = product.specs.toLowerCase();
+  const tagged = specs.match(/graphics card\s*:\s*([^·]+)/);
+
+  return tagged ? tagged[1].trim() : specs;
+}
+
+const gpuMatchers: Record<string, RegExp> = {
+  "all-nvidia": /\bnvidia\b|\bgeforce\b|\brtx\b|\bgtx\b|\bquadro\b|\btesla\b/,
+  "all-amd": /\bradeon\b|\brx\s?\d{3,4}\b/,
+  "all-intel": /\barc\b/,
+  "nvidia-rtx-pro":
+    /\brtx\s*pro(fessional)?\b|\bquadro\b|\brtx\s*a\d{3,4}\b|\bada\b/,
+  "nvidia-geforce-rtx":
+    /\bgeforce\b|\brtx\s?\d{3,4}\b|\bgtx\s?\d{3,4}\b/,
+  "amd-radeon": /\bradeon\b|\brx\s?\d{3,4}\b/,
+  "intel-arc": /\barc\b/,
+};
+
+function matchesGpu(product: Prebuild, gpuValue: string) {
+  const matcher = gpuMatchers[gpuValue];
+  return matcher ? matcher.test(graphicsCardOf(product)) : false;
 }
 
 function toggleValue(
@@ -189,6 +220,7 @@ export default function PrebuildsBrowser({
   const { formatMoney } = useRegion();
   const PAGE_SIZE = 6;
   const [platform, setPlatform] = useState<PlatformFilter>("all");
+  const [gpuFilters, setGpuFilters] = useState<string[]>([]);
   const [priceFilters, setPriceFilters] = useState<string[]>([]);
   const [stockFilters, setStockFilters] = useState<string[]>([]);
   const [sort, setSort] = useState<SortKey>("featured");
@@ -197,13 +229,25 @@ export default function PrebuildsBrowser({
 
   const matchesExceptPlatform = (product: Prebuild) => {
     if (
+      gpuFilters.length > 0 &&
+      !gpuFilters.some((value) => matchesGpu(product, value))
+    ) {
+      return false;
+    }
+    if (
       priceFilters.length > 0 &&
       !priceFilters.some((value) => matchesPrice(product.price, value))
     ) {
       return false;
     }
-    if (stockFilters.length > 0 && !stockFilters.includes(product.stock)) {
-      return false;
+    if (stockFilters.length > 0) {
+      const soldOut = isSoldOut(product.stock, product.stockCount);
+      const matchesStock = stockFilters.some((value) =>
+        value === "in-stock"
+          ? product.stock === "in-stock" && !soldOut
+          : product.stock === value
+      );
+      if (!matchesStock) return false;
     }
     return true;
   };
@@ -224,7 +268,7 @@ export default function PrebuildsBrowser({
   const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const paged = sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-  const filterKey = `${platform}|${priceFilters.join(",")}|${stockFilters.join(",")}|${sort}`;
+  const filterKey = `${platform}|${gpuFilters.join(",")}|${priceFilters.join(",")}|${stockFilters.join(",")}|${sort}`;
   const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
   if (prevFilterKey !== filterKey) {
     setPrevFilterKey(filterKey);
@@ -240,6 +284,17 @@ export default function PrebuildsBrowser({
       onRemove: () => setPlatform("all"),
     });
   }
+
+  gpuFilters.forEach((value) => {
+    const option = gpuOptions.find((item) => item.value === value);
+    if (!option) return;
+    chips.push({
+      key: `gpu-${value}`,
+      label: option.label,
+      onRemove: () =>
+        setGpuFilters((current) => current.filter((item) => item !== value)),
+    });
+  });
 
   priceFilters.forEach((value) => {
     const range = priceRanges.find((item) => item.value === value);
@@ -267,6 +322,7 @@ export default function PrebuildsBrowser({
 
   const clearAllFilters = () => {
     setPlatform("all");
+    setGpuFilters([]);
     setPriceFilters([]);
     setStockFilters([]);
   };
@@ -332,6 +388,22 @@ export default function PrebuildsBrowser({
                         count={platformCounts[option.value]}
                         checked={platform === option.value}
                         onChange={() => setPlatform(option.value)}
+                      />
+                    ))}
+                  </FilterGroup>
+
+                  <FilterGroup
+                    title="Graphics card"
+                    className="mt-5 border-t border-[#dce3ee] pt-5"
+                  >
+                    {gpuOptions.map((option) => (
+                      <FilterCheckbox
+                        key={option.value}
+                        label={option.label}
+                        checked={gpuFilters.includes(option.value)}
+                        onChange={() =>
+                          toggleValue(option.value, gpuFilters, setGpuFilters)
+                        }
                       />
                     ))}
                   </FilterGroup>

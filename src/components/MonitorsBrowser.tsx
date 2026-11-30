@@ -8,6 +8,7 @@ import { useCart } from "@/components/CartProvider";
 import { useRegion } from "@/components/RegionProvider";
 import { cartItemFromConsole } from "@/data/cart";
 import type { Console, ConsoleCategory, ConsoleCategoryId } from "@/data/consoles";
+import { isSoldOut } from "@/lib/stock";
 import ConsoleArtwork from "@/components/ConsoleArtwork";
 import { CartIcon } from "@/components/ConsoleIcons";
 import { CheckIcon } from "@/components/BuildIcons";
@@ -84,7 +85,13 @@ export default function MonitorsBrowser({ products, categories }: Props) {
   const filteredBase = products.filter((product) => {
     if (categoryFilter !== "all" && product.category !== categoryFilter) return false;
     if (priceFilters.length > 0 && !priceFilters.some((v) => matchesPrice(product.price, v))) return false;
-    if (stockFilters.length > 0 && !stockFilters.includes(product.stock)) return false;
+    if (stockFilters.length > 0) {
+      const soldOut = isSoldOut(product.stock, product.stockCount);
+      const matchesStock = stockFilters.some((value) =>
+        value === "in-stock" ? product.stock === "in-stock" && !soldOut : product.stock === value
+      );
+      if (!matchesStock) return false;
+    }
     return true;
   });
 
@@ -115,6 +122,7 @@ export default function MonitorsBrowser({ products, categories }: Props) {
   const clearAllFilters = () => { setCategoryFilter("all"); setPriceFilters([]); setStockFilters([]); };
 
   function toggleCart(product: Console) {
+    if (isSoldOut(product.stock, product.stockCount)) return;
     const cat = categories.find((c) => c.id === product.category) ?? categories[0];
     const cartItem = cartItemFromConsole(product, cat);
     const inCart = items.some((i) => i.productId === product.id);
@@ -186,6 +194,7 @@ export default function MonitorsBrowser({ products, categories }: Props) {
               {paged.map((product) => {
                 const cat = categories.find((c) => c.id === product.category) ?? categories[0];
                 const inCart = items.some((i) => i.productId === product.id);
+                const soldOut = isSoldOut(product.stock, product.stockCount);
                 const discount = discountPct(product);
                 const specs = keySpecs(product);
                 const image = product.images?.[0];
@@ -202,6 +211,11 @@ export default function MonitorsBrowser({ products, categories }: Props) {
                         <span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#5c5e66] shadow-sm backdrop-blur">{cat.navLabel}</span>
                         {product.badge ? <span className={`rounded-full px-3 py-1 text-[11px] font-semibold text-white ${product.badge === "Sale" ? "bg-[#B91C1C]" : "bg-[#5865F2]"}`}>{product.badge}</span> : null}
                       </div>
+                      {soldOut ? (
+                        <span className="absolute inset-0 z-10 flex items-center justify-center bg-white/55">
+                          <span className="rounded-full bg-[#2e3338]/85 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white">Sold out</span>
+                        </span>
+                      ) : null}
                     </Link>
                     <div className="flex flex-1 flex-col p-5">
                       <Link href={`/monitors/${product.id}`} className="block text-base font-semibold leading-snug text-[#2e3338] transition-colors hover:text-[#5865F2]">{product.name}</Link>
@@ -215,11 +229,11 @@ export default function MonitorsBrowser({ products, categories }: Props) {
                           {product.originalPrice ? <span className="text-sm text-[#80848e] line-through">{formatMoney(product.originalPrice)}</span> : null}
                           {discount > 0 ? <span className="rounded-full bg-[#DC2626]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#B91C1C]">Save {discount}%</span> : null}
                         </div>
-                        <p className={`mt-1 text-xs font-semibold ${product.stock === "in-stock" ? "text-[#15803D]" : "text-[#B45309]"}`}>{product.stock === "in-stock" ? "In stock" : "Built to order"}</p>
+                        <p className={`mt-1 text-xs font-semibold ${soldOut ? "text-[#B91C1C]" : product.stock === "in-stock" ? "text-[#15803D]" : "text-[#B45309]"}`}>{soldOut ? "Sold out" : product.stock === "in-stock" ? "In stock" : "Built to order"}</p>
                         <div className="mt-4 flex gap-2">
-                          <button type="button" onClick={() => toggleCart(product)} className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors ${inCart ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4]" : "bg-[#5865F2] text-white hover:bg-[#4752C4]"}`}>
-                            {inCart ? <CheckIcon className="h-4 w-4" /> : <CartIcon className="h-4 w-4" />}
-                            {inCart ? "In cart" : "Add to Cart"}
+                          <button type="button" onClick={() => toggleCart(product)} disabled={soldOut} className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${soldOut ? "bg-[#9aa3b2] text-white" : inCart ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4]" : "bg-[#5865F2] text-white hover:bg-[#4752C4]"}`}>
+                            {soldOut ? null : inCart ? <CheckIcon className="h-4 w-4" /> : <CartIcon className="h-4 w-4" />}
+                            {soldOut ? "Sold out" : inCart ? "In cart" : "Add to Cart"}
                           </button>
                           <Link href={`/monitors/${product.id}`} className="inline-flex h-11 items-center justify-center rounded-lg border border-[#d2dbe8] bg-white px-4 text-sm font-semibold text-[#5c5e66] transition-colors hover:border-[#5865F2]/40 hover:text-[#2e3338]">View</Link>
                         </div>

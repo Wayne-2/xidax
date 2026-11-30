@@ -342,6 +342,7 @@ export type Product = {
   price: number;
   originalPrice: number;
   stock: "in-stock" | "built-to-order";
+  stockCount: number | null;
   flagship: boolean;
   specs: string;
   featured: boolean;
@@ -362,6 +363,7 @@ export type ProductInput = {
   price: number;
   originalPrice: number;
   stock: "in-stock" | "built-to-order";
+  stockCount: number | null;
   flagship: boolean;
   specs: string;
   featured: boolean;

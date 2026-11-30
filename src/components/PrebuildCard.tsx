@@ -6,6 +6,7 @@ import { useAccount } from "@/components/AccountProvider";
 import { useCart } from "@/components/CartProvider";
 import { useRegion } from "@/components/RegionProvider";
 import { cartItemFromPrebuild } from "@/data/cart";
+import { isSoldOut } from "@/lib/stock";
 import type { Prebuild } from "@/data/prebuilds";
 
 export default function PrebuildCard({ product }: { product: Prebuild }) {
@@ -13,8 +14,10 @@ export default function PrebuildCard({ product }: { product: Prebuild }) {
   const { items, add, remove } = useCart();
   const { token } = useAccount();
   const inCart = items.some((entry) => entry.productId === product.id);
+  const soldOut = isSoldOut(product.stock, product.stockCount);
 
   function toggleCart() {
+    if (soldOut) return;
     const item = cartItemFromPrebuild(product);
 
     if (inCart) {
@@ -33,15 +36,21 @@ export default function PrebuildCard({ product }: { product: Prebuild }) {
   );
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-[#dce3ee] bg-[#eaf0f8] shadow-card transition-colors hover:border-[#5865F2]/60 hover:shadow-card-hover">
+    <article className={`group flex flex-col overflow-hidden rounded-2xl border border-[#dce3ee] bg-[#eaf0f8] shadow-card transition-colors hover:border-[#5865F2]/60 hover:shadow-card-hover ${soldOut ? "opacity-90" : ""}`}>
       <div className="relative aspect-[4/3] overflow-hidden bg-[#dce3ee]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={product.images?.[0] || product.image}
           alt={product.name}
-          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          className={`h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${soldOut ? "opacity-50 grayscale" : ""}`}
           loading="lazy"
         />
+
+        {soldOut && (
+          <span className="absolute right-3 top-3 z-10 rounded-full bg-[#2e3338]/85 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+            Sold out
+          </span>
+        )}
 
         {product.flagship && (
           <span className="absolute bottom-3 left-3 z-10 animate-badge-pulse text-[10px] font-bold uppercase tracking-wide text-[#5865F2]">
@@ -92,18 +101,23 @@ export default function PrebuildCard({ product }: { product: Prebuild }) {
             type="button"
             aria-pressed={inCart}
             aria-label={
-              inCart
-                ? `Remove ${product.name} from cart`
-                : `Add ${product.name} to cart`
+              soldOut
+                ? `${product.name} is sold out`
+                : inCart
+                  ? `Remove ${product.name} from cart`
+                  : `Add ${product.name} to cart`
             }
             onClick={toggleCart}
-            className={`inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold transition-colors ${
-              inCart
-                ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15"
-                : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
+            disabled={soldOut}
+            className={`inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg text-sm font-semibold transition-colors disabled:cursor-not-allowed ${
+              soldOut
+                ? "bg-[#9aa3b2] text-white"
+                : inCart
+                  ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15"
+                  : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
             }`}
           >
-            {inCart ? "In cart" : "Add to Cart"}
+            {soldOut ? "Sold out" : inCart ? "In cart" : "Add to Cart"}
           </button>
 
         </div>
@@ -113,13 +127,16 @@ export default function PrebuildCard({ product }: { product: Prebuild }) {
             type="button"
             aria-pressed={inCart}
             onClick={toggleCart}
-            className={`inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-colors ${
-              inCart
-                ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15"
-                : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
+            disabled={soldOut}
+            className={`inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${
+              soldOut
+                ? "bg-[#9aa3b2] text-white"
+                : inCart
+                  ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15"
+                  : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
             }`}
           >
-            {inCart ? "In cart" : "Add to Cart"}
+            {soldOut ? "Sold out" : inCart ? "In cart" : "Add to Cart"}
           </button>
 
         </div>

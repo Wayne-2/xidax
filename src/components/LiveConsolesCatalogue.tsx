@@ -46,6 +46,11 @@ function normalizeMonitor(item: { id?: string; data?: Record<string, unknown> })
   const highlights = Array.isArray(data.highlights) ? data.highlights.map((h) => String(h ?? "").trim()).filter(Boolean) : [];
   const stockRaw = String(data.stock ?? "in-stock").trim();
   const stock = stockRaw === "built-to-order" ? "built-to-order" : "in-stock";
+  const rawStockCount = Number(data.stockCount);
+  const stockCount =
+    data.stockCount === null || data.stockCount === undefined || !Number.isFinite(rawStockCount)
+      ? null
+      : Math.floor(rawStockCount);
   const originalPrice = Number(data.originalPrice);
   const promoDiscount = Number(data.promoDiscount);
   const promoCode = typeof data.promoCode === "string" && data.promoCode.trim() ? data.promoCode.trim() : undefined;
@@ -64,6 +69,7 @@ function normalizeMonitor(item: { id?: string; data?: Record<string, unknown> })
     originalPrice: Number.isFinite(originalPrice) && originalPrice > 0 ? originalPrice : undefined,
     badge,
     stock,
+    stockCount,
     specs,
     highlights,
     promoCode,

@@ -16,6 +16,7 @@ import SpecTagIcon from "@/components/SpecTagIcon";
 addCollection(mdiIcons);
 import { validateProductPromo } from "@/lib/api";
 import { fetchCatalogJson } from "@/lib/catalog-cache";
+import { isLowStock, isSoldOut } from "@/lib/stock";
 import { resolveImageUrls, resolveImageUrl } from "@/lib/image-url";
 import {
   cartItemFromConsole,
@@ -184,7 +185,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
   const isLowStock = product.stock === "low-stock";
   const isInStock = product.stock === "in-stock";
   const stockLabel = isOutOfStock
-    ? "Out of stock"
+    ? "Sold out"
     : isLowStock
       ? "Low stock — order soon"
       : isInStock
@@ -380,7 +381,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
                   disabled={isOutOfStock || adding}
                   className="shimmer inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#5865F2] px-6 text-sm font-semibold text-white shadow-[0_12px_30px_-12px_rgba(88,101,242,0.65)] transition-all hover:bg-[#4752C4] active:translate-y-px disabled:cursor-not-allowed disabled:bg-[#9aa3b2] disabled:shadow-none"
                 >
-                  {isOutOfStock ? "Out of stock" : inCart ? "Add another to cart" : adding ? "Adding…" : "Add to Cart"}
+                  {isOutOfStock ? "Sold out" : inCart ? "Add another to cart" : adding ? "Adding…" : "Add to Cart"}
                   {!isOutOfStock && !adding && <ArrowIcon className="h-4 w-4" />}
                 </button>
               </div>
@@ -530,6 +531,23 @@ function normalize(raw: Record<string, unknown>, kind: Kind, canonicalId?: strin
     ? resolveImageUrls(raw.images as string[])
     : [];
 
+  const rawStock = String(raw.stock ?? "in-stock");
+  const rawStockCount =
+    raw.stockCount === null || raw.stockCount === undefined ? null : Number(raw.stockCount);
+  const stockCount =
+    rawStockCount !== null && Number.isFinite(rawStockCount) ? Math.floor(rawStockCount) : null;
+
+  let stock =
+    rawStock === "in-stock" || rawStock === "out-of-stock" || rawStock === "low-stock"
+      ? rawStock
+      : "built-to-order";
+
+  if (isSoldOut(rawStock, stockCount)) {
+    stock = "out-of-stock";
+  } else if (isLowStock(rawStock, stockCount)) {
+    stock = "low-stock";
+  }
+
   return {
     id: String(canonicalId ?? raw.id ?? ""),
     name: String(raw.name ?? "Product"),
@@ -544,7 +562,7 @@ function normalize(raw: Record<string, unknown>, kind: Kind, canonicalId?: strin
     highlights: Array.isArray(raw.highlights)
       ? (raw.highlights as unknown[]).map(String)
       : [],
-    stock: String(raw.stock ?? "in-stock"),
+    stock,
     badge: raw.badge ? String(raw.badge) : undefined,
     category: raw.category ? String(raw.category) : undefined,
     brand: raw.brand ? String(raw.brand) : undefined,
@@ -561,7 +579,7 @@ function buildCartItem(product: DetailProduct, kind: Kind): CartItem {
       brand: product.brand === "amd" ? "amd" : "intel",
       price: product.price,
       originalPrice: product.originalPrice ?? product.price,
-      stock: product.stock === "in-stock" ? "in-stock" : "built-to-order",
+      stock: product.stock === "in-stock" || product.stock === "low-stock" ? "in-stock" : "built-to-order",
       flagship: Boolean(product.badge),
       specs: product.specs.map((s) => `${s.label}: ${s.value}`).join(" · ") || product.description,
     });
@@ -579,7 +597,7 @@ function buildCartItem(product: DetailProduct, kind: Kind): CartItem {
         tagline: product.tagline ?? "",
         description: product.description,
         price: product.price,
-        stock: product.stock === "in-stock" ? "in-stock" : "built-in-order",
+        stock: product.stock === "in-stock" || product.stock === "low-stock" ? "in-stock" : "built-in-order",
         specs: product.specs,
         highlights: product.highlights,
         image: product.images[0],
@@ -601,7 +619,7 @@ function buildCartItem(product: DetailProduct, kind: Kind): CartItem {
       description: product.description,
       images: product.images,
       price: product.price,
-      stock: product.stock === "in-stock" ? "in-stock" : "built-to-order",
+      stock: product.stock === "in-stock" || product.stock === "low-stock" ? "in-stock" : "built-to-order",
       specs: product.specs,
       highlights: product.highlights,
     } as Console,

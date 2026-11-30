@@ -9,6 +9,7 @@ import ExpandableContent from "@/components/ExpandableContent";
 import SpecList from "@/components/SpecList";
 import { useRegion } from "@/components/RegionProvider";
 import { type Laptop, type LaptopCategory } from "@/data/laptops";
+import { isSoldOut } from "@/lib/stock";
 
 type LaptopCardProps = {
   laptop: Laptop;
@@ -25,7 +26,8 @@ export default function LaptopCard({
 }: LaptopCardProps) {
   const { formatMoney } = useRegion();
   const accent = category.accent;
-  const inStock = laptop.stock === "in-stock";
+  const soldOut = isSoldOut(laptop.stock, laptop.stockCount);
+  const inStock = laptop.stock === "in-stock" && !soldOut;
   return (
     <article
       data-laptop-card
@@ -83,11 +85,15 @@ export default function LaptopCard({
         <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-[#f8fafe]/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] backdrop-blur">
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              inStock ? "bg-[#16A34A]" : "bg-[#B45309]"
+              soldOut ? "bg-[#DC2626]" : inStock ? "bg-[#16A34A]" : "bg-[#B45309]"
             }`}
           />
-          <span className={inStock ? "text-[#15803D]" : "text-[#B45309]"}>
-            {inStock ? "In stock" : "Built in order"}
+          <span
+            className={
+              soldOut ? "text-[#B91C1C]" : inStock ? "text-[#15803D]" : "text-[#B45309]"
+            }
+          >
+            {soldOut ? "Sold out" : inStock ? "In stock" : "Built in order"}
           </span>
         </span>
       </div>
@@ -156,23 +162,28 @@ export default function LaptopCard({
               type="button"
               aria-pressed={added}
               aria-label={
-                added
-                  ? `Remove ${laptop.name} from cart`
-                  : `Add ${laptop.name} to cart`
+                soldOut
+                  ? `${laptop.name} is sold out`
+                  : added
+                    ? `Remove ${laptop.name} from cart`
+                    : `Add ${laptop.name} to cart`
               }
               onClick={() => onToggle(laptop)}
-              className={`inline-flex h-11 flex-1 touch-manipulation items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors sm:flex-none ${
-                added
-                  ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15"
-                  : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
+              disabled={soldOut}
+              className={`inline-flex h-11 flex-1 touch-manipulation items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed sm:flex-none ${
+                soldOut
+                  ? "bg-[#9aa3b2] text-white"
+                  : added
+                    ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15"
+                    : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
               }`}
             >
-              {added ? (
+              {soldOut ? null : added ? (
                 <CheckIcon className="h-4 w-4" />
               ) : (
                 <CartIcon className="h-4 w-4" />
               )}
-              {added ? "In cart" : "Add to cart"}
+              {soldOut ? "Sold out" : added ? "In cart" : "Add to cart"}
             </button>
 
           </div>

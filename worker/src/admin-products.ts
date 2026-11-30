@@ -9,6 +9,8 @@ export type Product = {
   price: number;
   originalPrice: number;
   stock: "in-stock" | "built-to-order";
+  /** Units on hand. `null` means unlimited / not tracked. */
+  stockCount: number | null;
   flagship: boolean;
   specs: string;
   featured: boolean;
@@ -33,6 +35,7 @@ type Row = {
   price: number;
   original_price: number;
   stock: string;
+  stock_count: number | null;
   flagship: number;
   specs: string;
   featured: number;
@@ -66,6 +69,7 @@ function rowToProduct(row: Row): Product {
     price: row.price,
     originalPrice: row.original_price,
     stock: row.stock as Product["stock"],
+    stockCount: row.stock_count === null ? null : Number(row.stock_count),
     flagship: row.flagship === 1,
     specs: row.specs,
     featured: row.featured === 1,
@@ -115,6 +119,7 @@ export type ProductInput = {
   price: number;
   originalPrice: number;
   stock: string;
+  stockCount: number | null;
   flagship: boolean;
   specs: string;
   featured: boolean;
@@ -147,6 +152,10 @@ export function validateProductInput(
     : [];
   const brand = typeof body.brand === "string" ? body.brand.trim() : "";
   const stock = typeof body.stock === "string" ? body.stock.trim() : "";
+  const stockCount =
+    body.stockCount === null || body.stockCount === undefined || body.stockCount === ""
+      ? null
+      : Math.floor(Number(body.stockCount));
   const specs = typeof body.specs === "string" ? body.specs.trim() : "";
   const price = Number(body.price);
   const originalPrice = Number(body.originalPrice);
@@ -159,6 +168,9 @@ export function validateProductInput(
   if (!image) return { ok: false, error: "Image is required." };
   if (!VALID_BRANDS.has(brand)) return { ok: false, error: "Brand must be intel or amd." };
   if (!VALID_STOCKS.has(stock)) return { ok: false, error: "Invalid stock value." };
+  if (stockCount !== null && (!Number.isFinite(stockCount) || stockCount < 0)) {
+    return { ok: false, error: "Stock quantity must be zero or more." };
+  }
   if (!specs) return { ok: false, error: "Specs are required." };
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: "Price must be greater than zero." };
   if (!Number.isFinite(originalPrice) || originalPrice <= 0) {
@@ -182,6 +194,7 @@ export function validateProductInput(
       price,
       originalPrice,
       stock,
+      stockCount,
       flagship: body.flagship === true,
       specs,
       featured: body.featured === true,
@@ -203,10 +216,11 @@ export async function createProduct(
 
   await env.DB.prepare(
     `INSERT INTO products
-       (id, name, image, images, brand, price, original_price, stock, flagship, specs,
-        featured, featured_order, promo_code, promo_discount, promo_enabled,
-        published, created_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?17)`
+       (id, name, image, images, brand, price, original_price, stock, stock_count,
+        flagship, specs, featured, featured_order, promo_code, promo_discount,
+        promo_enabled, published, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
+        ?16, ?17, ?18, ?18)`
   )
     .bind(
       id,
@@ -217,6 +231,7 @@ export async function createProduct(
       input.price,
       input.originalPrice,
       input.stock,
+      input.stockCount,
       input.flagship ? 1 : 0,
       input.specs,
       input.featured ? 1 : 0,
@@ -244,10 +259,10 @@ export async function updateProduct(
   await env.DB.prepare(
     `UPDATE products SET
        name = ?1, image = ?2, images = ?3, brand = ?4, price = ?5, original_price = ?6,
-       stock = ?7, flagship = ?8, specs = ?9, featured = ?10,
-       featured_order = ?11, promo_code = ?12, promo_discount = ?13,
-       promo_enabled = ?14, published = ?15, updated_at = ?16
-     WHERE id = ?17`
+       stock = ?7, stock_count = ?8, flagship = ?9, specs = ?10, featured = ?11,
+       featured_order = ?12, promo_code = ?13, promo_discount = ?14,
+       promo_enabled = ?15, published = ?16, updated_at = ?17
+     WHERE id = ?18`
   )
     .bind(
       input.name,
@@ -257,6 +272,7 @@ export async function updateProduct(
       input.price,
       input.originalPrice,
       input.stock,
+      input.stockCount,
       input.flagship ? 1 : 0,
       input.specs,
       input.featured ? 1 : 0,
