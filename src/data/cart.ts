@@ -1,8 +1,9 @@
 import type { Console, ConsoleCategory } from "@/data/consoles";
 import type { Prebuild } from "@/data/prebuilds";
 import type { Laptop, LaptopCategory } from "@/data/laptops";
+import type { CustomBuildRequest } from "@/lib/api";
 
-export type CartKind = "laptop" | "console" | "prebuild";
+export type CartKind = "laptop" | "console" | "prebuild" | "custom";
 
 export type CartItem = {
   id: string;
@@ -89,6 +90,32 @@ export function cartItemFromPrebuild(prebuild: Prebuild): CartItem {
     promoCode: prebuild.promoCode ?? null,
     promoDiscount: prebuild.promoDiscount ?? 0,
     promoEnabled: prebuild.promoEnabled === true,
+  };
+}
+
+export function cartItemFromCustomBuildRequest(request: CustomBuildRequest): CartItem {
+  const quoteItems = request.quote_items ?? [];
+  const name = `Custom Build ${request.id.slice(0, 8)}`;
+  const meta = quoteItems.length
+    ? quoteItems.map((item) => `${item.name}${item.spec ? `: ${item.spec}` : ""}`).join(" · ").slice(0, 500)
+    : (request.quote_message || request.request_text).slice(0, 500);
+
+  return {
+    id: `custom-${request.id}`,
+    kind: "custom",
+    productId: request.id,
+    name,
+    meta,
+    category: "Custom Build",
+    price: Number(request.quote_amount ?? 0),
+    quantity: 1,
+    href: `/custom-builds#${request.id}`,
+    accent: "#5865F2",
+    artCategory: "custom",
+    image: undefined,
+    promoCode: null,
+    promoDiscount: 0,
+    promoEnabled: false,
   };
 }
 

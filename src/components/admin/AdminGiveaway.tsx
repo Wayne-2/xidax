@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
+import { resolveImageUrl } from "@/lib/image-url";
 import {
   fetchAdminGiveaway,
   updateAdminGiveawayClosing,
@@ -297,7 +298,7 @@ export default function AdminGiveaway() {
               {prizeImages.map((src, idx) => (
                 <div key={`${src}-${idx}`} className="relative overflow-hidden rounded-xl border border-[#dce3ee] bg-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt={`Prize image ${idx + 1}`} className="aspect-square w-full object-contain" />
+                  <img src={resolveImageUrl(src)} alt={`Prize image ${idx + 1}`} className="aspect-square w-full object-contain" />
                   <button type="button" onClick={() => setPrizeImages((prev) => prev.filter((_, i) => i !== idx))} className="absolute right-2 top-2 rounded-md bg-white/90 px-2 py-1 text-xs font-semibold text-[#B91C1C] shadow">Remove</button>
                 </div>
               ))}

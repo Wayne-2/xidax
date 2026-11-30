@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
+import { resolveImageUrl } from "@/lib/image-url";
 import {
   fetchAdminBankAccounts,
   fetchAdminOrder,
@@ -420,6 +421,21 @@ export default function AdminOrders() {
                       <p className="mt-1 text-xs text-[#5c5e66]">
                         {selected.paymentProof.note}
                       </p>
+                    )}
+                    {selected.paymentProof.fileUrl && (
+                      <div className="mt-3">
+                        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[#80848e]">
+                          Receipt image{selected.paymentProof.fileName ? ` — ${selected.paymentProof.fileName}` : ""}
+                        </p>
+                        <a href={resolveImageUrl(selected.paymentProof.fileUrl)} target="_blank" rel="noreferrer">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={resolveImageUrl(selected.paymentProof.fileUrl)}
+                            alt={selected.paymentProof.fileName || "Payment receipt"}
+                            className="max-h-80 w-full rounded-xl border border-[#e4e9f0] bg-white object-contain"
+                          />
+                        </a>
+                      </div>
                     )}
                     <p className="mt-1 text-[11px] text-[#80848e]">
                       Submitted {new Date(selected.paymentProof.submittedAt).toLocaleString()}

@@ -4,7 +4,7 @@ import { useToast } from "@/components/ToastProvider";
 import { createAdminPromo, deleteAdminPromo, fetchAdminPromos, generatePromoCode, updateAdminPromo, type AdminPromo } from "@/lib/admin-api";
 
 function toLocal(v?: string | null) { if(!v) return ""; const d=new Date(v); if(Number.isNaN(d.getTime())) return ""; const p=(n:number)=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
-function fromLocal(v:string){ return v ? new Date(v).toISOString() : null; }
+function fromLocal(v:string){ if(!v) return null; const d=new Date(v); return Number.isNaN(d.getTime()) ? null : d.toISOString(); }
 function status(p: AdminPromo){ if(!p.active) return "Disabled"; const now=Date.now(); const s=p.startsAt?Date.parse(p.startsAt):NaN; const e=p.expiresAt?Date.parse(p.expiresAt):NaN; if(Number.isFinite(s)&&now<s) return "Scheduled"; if(Number.isFinite(e)&&now>e) return "Expired"; return "Live"; }
 
 export default function AdminPromos() {
@@ -17,7 +17,7 @@ export default function AdminPromos() {
   useEffect(()=>{ const t=window.setTimeout(()=>void load(),0); return ()=>window.clearTimeout(t); },[load]);
 
   async function gen(){ try{ const r=await generatePromoCode(); setForm(f=>({...f,code:r.code})); } catch{ toast.error("Could not generate code."); } }
-  async function create(){ if(!form.code.trim()) return toast.error("Code required."); setSaving(true); try{ await createAdminPromo({code:form.code.trim().toUpperCase(), discount:Number(form.discount), description:form.description.trim()||null, startsAt:fromLocal(form.startsAt), expiresAt:fromLocal(form.expiresAt)}); toast.success("Promo created."); setForm({code:"",discount:10,description:"",startsAt:"",expiresAt:""}); await load(); } catch(e){ toast.error((e as {error?:string}).error||"Could not create promo."); } finally{ setSaving(false); } }
+  async function create(){ if(!form.code.trim()) return toast.error("Code required."); setSaving(true); try{ await createAdminPromo({code:form.code.trim().toUpperCase(), discount:Number(form.discount), description:form.description.trim()||null, startsAt:fromLocal(form.startsAt), expiresAt:fromLocal(form.expiresAt)}); toast.success("Promo created."); setForm({code:"",discount:10,description:"",startsAt:"",expiresAt:""}); await load(); } catch(e){ const payload = e as { error?: string; message?: string }; toast.error(payload.error || payload.message || "Could not create promo."); } finally{ setSaving(false); } }
 
   return (
     <section className="rounded-2xl border border-[#dce3ee] bg-white p-5 shadow-card sm:p-7">
