@@ -232,7 +232,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
   }
 
 
-  function handleAddToCart() {
+  async function handleAddToCart() {
     if (isOutOfStock || adding) return;
     if (!token) {
       const next = `${window.location.pathname}${window.location.search}`;
@@ -241,7 +241,7 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
     }
     setAdding(true);
     try {
-      add({
+      const added = await add({
         ...cartItem,
         quantity: safeQuantity,
         promoCode: appliedPromo?.code ?? cartItem.promoCode ?? null,
@@ -251,6 +251,10 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
         promoEnabled: appliedPromo ? true : cartItem.promoEnabled,
         gpuShipSeparately: kind === "prebuilds" ? gpuShipSeparately : undefined,
       });
+      if (!added) {
+        toast.error("Could not add to cart. Please try again.");
+        return;
+      }
       toast.success(
         safeQuantity > 1
           ? `${safeQuantity} × ${product?.name ?? "Product"} added to cart.`

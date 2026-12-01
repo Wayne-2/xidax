@@ -32,7 +32,7 @@ type CartContextValue = {
   ready: boolean;
   applyPromo: (code: string) => Promise<string | null>;
   clearPromo: () => void;
-  add: (item: CartItem) => void;
+  add: (item: CartItem) => Promise<boolean>;
   remove: (id: string) => void;
   setQuantity: (id: string, quantity: number) => void;
   clear: () => void;
@@ -114,34 +114,36 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const add = useCallback(
-    (item: CartItem) => {
+    async (item: CartItem): Promise<boolean> => {
       if (!token) {
         if (typeof window !== "undefined") {
           const next = `${window.location.pathname}${window.location.search}`;
           window.location.assign(`/login?next=${encodeURIComponent(next)}`);
         }
-        return;
+        return false;
       }
-      addToCartRemote(item, token)
-        .then((result) => sync(result.items))
-        .catch(() => {
-          // Keep local UI responsive if request fails.
-          setItems((current) => {
-            const existing = current.find((entry) => entry.id === item.id);
-            const nextItems = existing
-              ? current.map((entry) =>
-                  entry.id === item.id
-                    ? {
-                        ...entry,
-                        quantity: Math.min(99, entry.quantity + Math.max(1, item.quantity)),
-                      }
-                    : entry
-                )
-              : [...current, { ...item, quantity: Math.max(1, item.quantity) }];
-            window.localStorage.setItem(CACHE_KEY, JSON.stringify(nextItems));
-            return nextItems;
-          });
+      try {
+        const result = await addToCartRemote(item, token);
+        sync(result.items);
+        return true;
+      } catch {
+        setItems((current) => {
+          const existing = current.find((entry) => entry.id === item.id);
+          const nextItems = existing
+            ? current.map((entry) =>
+                entry.id === item.id
+                  ? {
+                      ...entry,
+                      quantity: Math.min(99, entry.quantity + Math.max(1, item.quantity)),
+                    }
+                  : entry
+              )
+            : [...current, { ...item, quantity: Math.max(1, item.quantity) }];
+          window.localStorage.setItem(CACHE_KEY, JSON.stringify(nextItems));
+          return nextItems;
         });
+        return false;
+      }
     },
     [token, sync]
   );

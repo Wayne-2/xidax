@@ -495,6 +495,14 @@ export function verifyAdminUser(id: string) {
   );
 }
 
+/** Admin action: permanently delete a user and all associated account data. */
+export function deleteAdminUser(id: string) {
+  return adminFetch<{ ok: boolean; deletedUserId: string; deletedEmail: string }>(
+    `/api/admin/users/${encodeURIComponent(id)}`,
+    { method: "DELETE" }
+  );
+}
+
 /** Asks the Worker to generate a unique promo code. */
 export function generatePromoCode() {
   return adminFetch<{ code: string }>("/api/admin/promo-code", {
@@ -553,7 +561,7 @@ export type AdminCustomBuildQuoteItem = { name: string; spec?: string; price?: n
 export type AdminCustomBuildRequest = {
   id: string; user_id?: string | null; name: string; email: string; contact: string | null; budget: string | null;
   request_text: string; status: string; admin_notes: string | null; quote_amount: number | null;
-  quote_currency: string | null; quote_message: string | null; quote_items: AdminCustomBuildQuoteItem[]; created_at: string; updated_at: string;
+  quote_currency: string | null; quote_message: string | null; quote_items: AdminCustomBuildQuoteItem[]; customer_specs?: { label: string; value: string }[]; customer_images?: string[]; created_at: string; updated_at: string;
 };
 export function fetchAdminCustomBuildRequests() { return adminFetch<{ requests: AdminCustomBuildRequest[] }>("/api/admin/custom-build-requests"); }
 export function updateAdminCustomBuildRequest(id: string, patch: Partial<Pick<AdminCustomBuildRequest,"status"|"admin_notes"|"quote_amount"|"quote_currency"|"quote_message"|"quote_items">> & { send_email?: boolean }) {

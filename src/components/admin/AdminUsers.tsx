@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import {
+  deleteAdminUser,
   fetchAdminUserStats,
   fetchAdminUsers,
   verifyAdminUser,
@@ -42,6 +43,27 @@ export default function AdminUsers() {
     const timer = window.setTimeout(() => void load(), 200);
     return () => window.clearTimeout(timer);
   }, [load]);
+
+  async function handleDeleteAccount(user: AdminUser) {
+    const firstConfirmation = window.confirm(
+      `Permanently delete ${user.name} <${user.email}>?\n\nThis deletes the account, Firebase authentication, sessions, cart, custom-build requests, giveaway entries, registered products, support messages, and all user-owned order/account data. This cannot be undone.`
+    );
+    if (!firstConfirmation) return;
+
+    const secondConfirmation = window.confirm(
+      `Final warning: account deletion for ${user.email} is irreversible.\n\nProceed only if you are sure. There is no backup or recovery in this dashboard.`
+    );
+    if (!secondConfirmation) return;
+
+    try {
+      await deleteAdminUser(user.id);
+      toast.success(`Account ${user.email} permanently deleted.`);
+      setSelected(null);
+      await load();
+    } catch (error) {
+      toast.error((error as { error?: string }).error ?? "Could not delete account.");
+    }
+  }
 
   const pages = Math.max(1, Math.ceil(total / LIMIT));
   const currentPage = Math.floor(offset / LIMIT) + 1;
@@ -203,6 +225,14 @@ export default function AdminUsers() {
                   Mark email as verified
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => void handleDeleteAccount(selected)}
+                className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-[#DC2626]/40 bg-white px-5 text-sm font-semibold text-[#B91C1C] hover:bg-[#DC2626]/10"
+              >
+                Delete account permanently
+              </button>
             </div>
           </div>
         </div>

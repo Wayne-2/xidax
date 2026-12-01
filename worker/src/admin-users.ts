@@ -1,4 +1,5 @@
 import type { Env } from "./types";
+import { ensureInitialized } from "./auth";
 
 export type AdminUser = {
   id: string;
@@ -172,4 +173,50 @@ export async function getAdminUserStats(env: Env) {
     verifiedUsers: verified?.count ?? 0,
     unverifiedUsers: (totals?.count ?? 0) - (verified?.count ?? 0),
   };
+}
+
+/** Permanently deletes a user account and all associated application data. Admin-only. */
+export async function deleteAdminUser(env: Env, id: string): Promise<{ ok: true; deletedUserId: string; deletedEmail: string } | { ok: false; error: string; status: number }> {
+  const user = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?1").bind(id).first<{ id: string; email: string }>();
+  if (!user) return { ok: false, error: "User not found.", status: 404 };
+
+  const email = user.email;
+  const orderIds = (await env.DB.prepare("SELECT id, checkout_id FROM orders WHERE LOWER(email) = LOWER(?1)").bind(email).all<{ id: string; checkout_id: string | null }>()).results ?? [];
+
+  const statements = [];
+  for (const order of orderIds) {
+    statements.push(env.DB.prepare("DELETE FROM order_lines WHERE order_id = ?1").bind(order.id));
+    if (order.checkout_id) statements.push(env.DB.prepare("DELETE FROM checkout_sessions WHERE id = ?1").bind(order.checkout_id));
+  }
+
+  statements.push(
+    env.DB.prepare("DELETE FROM order_lines WHERE order_id IN (SELECT id FROM orders WHERE LOWER(email) = LOWER(?1))").bind(email),
+    env.DB.prepare("DELETE FROM orders WHERE LOWER(email) = LOWER(?1)").bind(email),
+    env.DB.prepare("DELETE FROM checkout_sessions WHERE LOWER(data) LIKE ?1").bind(`%${email.toLowerCase()}%`),
+    env.DB.prepare("DELETE FROM email_otps WHERE uid = ?1").bind(id),
+    env.DB.prepare("DELETE FROM user_sessions WHERE user_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM user_orders WHERE user_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM user_products WHERE user_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM user_settings WHERE user_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM carts WHERE user_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM custom_build_requests WHERE user_id = ?1 OR LOWER(email) = LOWER(?2)").bind(id, email),
+    env.DB.prepare("DELETE FROM messages WHERE LOWER(email) = LOWER(?1)").bind(email),
+    env.DB.prepare("DELETE FROM giveaway_entries WHERE user_id = ?1 OR LOWER(email) = LOWER(?2)").bind(id, email),
+    env.DB.prepare("DELETE FROM registrations WHERE LOWER(email) = LOWER(?1)").bind(email),
+    env.DB.prepare("DELETE FROM user_promos WHERE uid = ?1").bind(id),
+    env.DB.prepare("DELETE FROM admins WHERE LOWER(email) = LOWER(?1)").bind(email),
+    env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(id)
+  );
+
+  await env.DB.batch(statements);
+
+  try {
+    const { auth: firebaseAuth } = await ensureInitialized(env);
+    await firebaseAuth.deleteUser(id);
+  } catch (error) {
+    console.error("admin firebase deleteUser failed", error instanceof Error ? error.message : String(error));
+    return { ok: false, error: "Application data was removed, but Firebase user deletion failed.", status: 500 };
+  }
+
+  return { ok: true, deletedUserId: id, deletedEmail: email };
 }

@@ -77,6 +77,7 @@ import {
   updateAdminOrderStatus,
 } from "./admin-orders";
 import {
+  deleteAdminUser,
   getAdminUser,
   getAdminUserStats,
   listAdminUsers,
@@ -1218,6 +1219,12 @@ const worker = {
           return jsonWithCors(user, request, env);
         }
 
+        if (request.method === "DELETE" && adminUserMatch) {
+          const result = await deleteAdminUser(env, adminUserMatch[1]);
+          if (!result.ok) return jsonWithCors({ error: result.error }, request, env, result.status);
+          return jsonWithCors(result, request, env);
+        }
+
         /* User-assigned promos removed: using general timed promo codes. */
 
         const adminUserVerifyMatch = path.match(
@@ -1819,6 +1826,17 @@ const worker = {
         return await handleRegistration(env, request);
       }
 
+      if (request.method === "POST" && path === "/api/custom-build-uploads") {
+        const contentType = request.headers.get("content-type") ?? "";
+        if (!contentType.toLowerCase().startsWith("multipart/form-data")) return json({ error: "multipart/form-data is required." }, 415);
+        const formData = await request.formData().catch(() => null);
+        const file = formData?.get("file");
+        if (!formData || !(file instanceof File) || file.size === 0) return json({ error: "No file provided." }, 400);
+        const uploaded = await uploadImage(env, file);
+        if (!uploaded.ok) return json({ error: uploaded.error }, uploaded.status);
+        return json({ url: uploaded.url, key: uploaded.key }, 201);
+      }
+
       if (request.method === "POST" && path === "/api/custom-build-requests") {
         const body = await readJson(request);
         if (!body) return json({ error: "Invalid request." }, 400);
@@ -1831,6 +1849,8 @@ const worker = {
           contact: typeof body.contact === "string" ? body.contact : undefined,
           budget: typeof body.budget === "string" ? body.budget : undefined,
           requestText: String(body.requestText ?? body.message ?? ""),
+          customerSpecs: Array.isArray(body.customerSpecs) ? body.customerSpecs.filter((x): x is { label: string; value: string } => Boolean(x) && typeof x === "object" && typeof (x as { label?: unknown }).label === "string" && typeof (x as { value?: unknown }).value === "string") : [],
+          customerImages: Array.isArray(body.customerImages) ? body.customerImages.filter((x): x is string => typeof x === "string") : [],
         });
         if (!result.ok) return json({ error: result.error }, result.status);
         if (env.RESEND_API_KEY) {

@@ -2,10 +2,12 @@ import type { Env } from "./types";
 import { resolveSupportEmail, sendCustomBuildUpdateEmail } from "./email";
 
 export type CustomBuildQuoteItem = { name: string; spec?: string; price?: number; note?: string };
+export type CustomBuildSpec = { label: string; value: string };
 export type CustomBuildRequestRow = {
   id: string; user_id: string | null; name: string; email: string; contact: string | null; budget: string | null;
   request_text: string; status: string; admin_notes: string | null; quote_amount: number | null;
   quote_currency: string | null; quote_message: string | null; quote_items: CustomBuildQuoteItem[];
+  customer_specs: CustomBuildSpec[]; customer_images: string[];
   created_at: string; updated_at: string;
 };
 
@@ -13,8 +15,16 @@ const STATUSES = new Set(["new","reviewing","quoted","awaiting_payment","paid","
 
 function mapRow(r: Record<string, unknown>): CustomBuildRequestRow {
   let quoteItems: CustomBuildQuoteItem[] = [];
+  let customerSpecs: CustomBuildSpec[] = [];
+  let customerImages: string[] = [];
   if (typeof r.quote_items === "string" && r.quote_items) {
     try { const parsed = JSON.parse(r.quote_items); if (Array.isArray(parsed)) quoteItems = parsed.filter((x)=>x&&typeof x==="object").map((x:Record<string,unknown>)=>({name:String(x.name??"").slice(0,160), spec:x.spec?String(x.spec).slice(0,240):undefined, price: x.price==null||x.price===""?undefined:Number(x.price), note:x.note?String(x.note).slice(0,240):undefined})).filter((x)=>x.name); } catch {}
+  }
+  if (typeof r.customer_specs === "string" && r.customer_specs) {
+    try { const parsed = JSON.parse(r.customer_specs); if (Array.isArray(parsed)) customerSpecs = parsed.filter((x)=>x&&typeof x==="object").map((x:Record<string,unknown>)=>({label:String(x.label??"").trim().slice(0,80), value:String(x.value??"").trim().slice(0,240)})).filter((x)=>x.label && x.value); } catch {}
+  }
+  if (typeof r.customer_images === "string" && r.customer_images) {
+    try { const parsed = JSON.parse(r.customer_images); if (Array.isArray(parsed)) customerImages = parsed.filter((x)=>typeof x==="string" && x.trim()).slice(0,12); } catch {}
   }
   return {
     id: String(r.id ?? ""),
@@ -30,26 +40,30 @@ function mapRow(r: Record<string, unknown>): CustomBuildRequestRow {
     quote_currency: r.quote_currency == null ? "USD" : String(r.quote_currency),
     quote_message: r.quote_message == null ? null : String(r.quote_message),
     quote_items: quoteItems,
+    customer_specs: customerSpecs,
+    customer_images: customerImages,
     created_at: String(r.created_at ?? ""),
     updated_at: String(r.updated_at ?? ""),
   };
 }
 
-export async function createCustomBuildRequest(env: Env, input: { userId?: string | null; name: string; email: string; contact?: string; budget?: string; requestText: string; }) {
+export async function createCustomBuildRequest(env: Env, input: { userId?: string | null; name: string; email: string; contact?: string; budget?: string; requestText: string; customerSpecs?: CustomBuildSpec[]; customerImages?: string[]; }) {
   const name = input.name.trim().slice(0, 120);
   const email = input.email.trim().toLowerCase().slice(0, 200);
   const contact = input.contact?.trim().slice(0, 120) || null;
   const budget = input.budget?.trim().slice(0, 120) || null;
   const requestText = input.requestText.trim().slice(0, 5000);
+  const customerSpecs = (input.customerSpecs ?? []).map((s) => ({ label: s.label.trim().slice(0, 80), value: s.value.trim().slice(0, 240) })).filter((s) => s.label && s.value).slice(0, 24);
+  const customerImages = (input.customerImages ?? []).filter((img) => typeof img === "string" && img.trim()).slice(0, 12);
   if (!name) return { ok: false as const, error: "Name is required.", status: 400 };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false as const, error: "Valid email is required.", status: 400 };
   if (requestText.length < 10) return { ok: false as const, error: "Please provide build details (at least 10 characters).", status: 400 };
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   await env.DB.prepare(
-    `INSERT INTO custom_build_requests (id,user_id,name,email,contact,budget,request_text,status,admin_notes,quote_amount,quote_currency,quote_message,quote_items,created_at,updated_at)
-     VALUES (?1,?2,?3,?4,?5,?6,?7,'new',NULL,NULL,'USD',NULL,NULL,?8,?8)`
-  ).bind(id, input.userId ?? null, name, email, contact, budget, requestText, now).run();
+    `INSERT INTO custom_build_requests (id,user_id,name,email,contact,budget,request_text,status,admin_notes,quote_amount,quote_currency,quote_message,quote_items,customer_specs,customer_images,created_at,updated_at)
+     VALUES (?1,?2,?3,?4,?5,?6,?7,'new',NULL,NULL,'USD',NULL,NULL,?8,?9,?10,?10)`
+  ).bind(id, input.userId ?? null, name, email, contact, budget, requestText, customerSpecs.length ? JSON.stringify(customerSpecs) : null, customerImages.length ? JSON.stringify(customerImages) : null, now).run();
   return { ok: true as const, id };
 }
 
@@ -132,6 +146,6 @@ export async function updateCustomBuildRequest(env: Env, id: string, patch: Reco
   const row = await env.DB.prepare(`SELECT * FROM custom_build_requests WHERE id=?1`).bind(id).first<Record<string, unknown>>();
   const request = row ? mapRow(row) : prev;
   const shouldEmail = Boolean(patch.send_email) || status !== prev.status || quoteMessage !== prev.quote_message || JSON.stringify(quoteItems) !== JSON.stringify(prev.quote_items) || quoteAmount !== prev.quote_amount;
-  if (shouldEmail) await sendQuoteEmail(env, request);
+  if (shouldEmail) { await sendQuoteEmail(env, request); }
   return { ok: true as const, request };
 }

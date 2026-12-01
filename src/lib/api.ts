@@ -121,7 +121,7 @@ export async function fetchWallets(): Promise<{ wallets: CryptoWallet[] }> {
   return request<{ wallets: CryptoWallet[] }>("/api/wallets");
 }
 
-/** Card rail is a placeholder — always fails; session comes back as `failed`. */
+/** Card submission requires admin verification; no third-party payment provider is connected. */
 export const CARD_PAYMENT_UNAVAILABLE =
   "Card payment is unavailable right now. Please pay with crypto or wire transfer instead.";
 
@@ -350,7 +350,8 @@ export async function sendMessage(payload: {
 }
 
 export type CustomBuildQuoteItem = { name: string; spec?: string; price?: number; note?: string };
-export type CustomBuildRequest = { id:string; user_id?:string|null; name:string; email:string; contact:string|null; budget:string|null; request_text:string; status:string; admin_notes:string|null; quote_amount:number|null; quote_currency:string|null; quote_message:string|null; quote_items:CustomBuildQuoteItem[]; created_at:string; updated_at:string; };
+export type CustomBuildSpec = { label: string; value: string };
+export type CustomBuildRequest = { id:string; user_id?:string|null; name:string; email:string; contact:string|null; budget:string|null; request_text:string; status:string; admin_notes:string|null; quote_amount:number|null; quote_currency:string|null; quote_message:string|null; quote_items:CustomBuildQuoteItem[]; customer_specs?:CustomBuildSpec[]; customer_images?:string[]; created_at:string; updated_at:string; };
 
 export async function submitCustomBuildRequest(payload: {
   name: string;
@@ -358,12 +359,26 @@ export async function submitCustomBuildRequest(payload: {
   contact?: string;
   budget?: string;
   requestText: string;
+  customerSpecs?: CustomBuildSpec[];
+  customerImages?: string[];
 }, token?: string | null) {
   return accountRequest<{ ok: boolean; id: string }>("/api/custom-build-requests", {
     method: "POST",
     body: payload,
     token,
   });
+}
+
+export async function uploadCustomBuildImage(file: File, token?: string | null): Promise<{ url: string; key: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await send<{ url?: string; key?: string; error?: string }>(
+    "/api/custom-build-uploads",
+    { method: "POST", body: formData },
+    "Could not upload image.",
+    token
+  );
+  return { url: response.url ?? "", key: response.key ?? "" };
 }
 
 export async function fetchMyCustomBuildRequests(token: string) {

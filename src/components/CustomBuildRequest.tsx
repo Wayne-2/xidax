@@ -6,7 +6,8 @@ import { CheckIcon } from "@/components/BuildIcons";
 import { useAccount } from "@/components/AccountProvider";
 import { useToast } from "@/components/ToastProvider";
 import CustomBuildQuoteCard from "@/components/CustomBuildQuoteCard";
-import { clearMyCustomBuildQuote, fetchMyCustomBuildRequests, submitCustomBuildRequest, type CustomBuildRequest as MyRequest } from "@/lib/api";
+import { clearMyCustomBuildQuote, fetchMyCustomBuildRequests, submitCustomBuildRequest, uploadCustomBuildImage, type CustomBuildRequest as MyRequest, type CustomBuildSpec } from "@/lib/api";
+import { resolveImageUrl } from "@/lib/image-url";
 
 type Mode = "scratch" | "parts";
 type Step = 1 | 2 | 3 | 4;
@@ -19,6 +20,9 @@ export default function CustomBuildRequest() {
   const [mode, setMode] = useState<Mode>("scratch");
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState(blank);
+  const [partSpecs, setPartSpecs] = useState<CustomBuildSpec[]>([]);
+  const [partImages, setPartImages] = useState<string[]>([]);
+  const [uploadingPartImage, setUploadingPartImage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [sent, setSent] = useState(false);
@@ -50,8 +54,8 @@ export default function CustomBuildRequest() {
     if (form.mode === "scratch") {
       return [`Build type: Build PC from scratch`, `Use case: ${form.useCase}`, `Games/apps: ${form.games}`, `Performance target: ${form.performance}`, `Style/preferences: ${form.style}`, `Notes: ${form.notes}`].filter(Boolean).join("\n");
     }
-    return [`Build type: Build PC with parts`, `CPU: ${form.cpu}`, `GPU: ${form.gpu}`, `RAM: ${form.ram}`, `Storage: ${form.storage}`, `Motherboard: ${form.motherboard}`, `PSU: ${form.psu}`, `Case: ${form.case}`, `Cooling: ${form.cooling}`, `Extras: ${form.extras}`, `Notes: ${form.notes}`].filter(Boolean).join("\n");
-  }, [form]);
+    return [`Build type: Build PC with parts`, `CPU: ${form.cpu}`, `GPU: ${form.gpu}`, `RAM: ${form.ram}`, `Storage: ${form.storage}`, `Motherboard: ${form.motherboard}`, `PSU: ${form.psu}`, `Case: ${form.case}`, `Cooling: ${form.cooling}`, `Extras: ${form.extras}`, `Notes: ${form.notes}`, ...partSpecs.filter((s) => s.label.trim() && s.value.trim()).map((s) => `Spec — ${s.label.trim()}: ${s.value.trim()}`), ...(partImages.length ? [`Uploaded images: ${partImages.join(", ")}`] : [])].filter(Boolean).join("\n");
+  }, [form, partSpecs, partImages]);
 
   function validateStep(s: Step) {
     if (s === 1) return true;
@@ -63,17 +67,39 @@ export default function CustomBuildRequest() {
     return requestText.trim().length >= 10;
   }
 
+  async function handlePartImages(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []).slice(0, 12);
+    if (files.length === 0) return;
+    setUploadingPartImage(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of files) {
+        const result = await uploadCustomBuildImage(file, token);
+        if (result.url) uploaded.push(result.url);
+      }
+      setPartImages((prev) => [...prev, ...uploaded].slice(0, 12));
+      toast.success(uploaded.length === 1 ? "Image uploaded." : `${uploaded.length} images uploaded.`);
+    } catch (err) {
+      toast.error((err as { error?: string; message?: string }).error || (err as { message?: string }).message || "Could not upload image.");
+    } finally {
+      setUploadingPartImage(false);
+      event.target.value = "";
+    }
+  }
+
   async function submit() {
     if (submitting) return;
     if (!validateStep(4)) { toast.error("Please complete the required fields."); return; }
     setSubmitting(true); setProcessing(true);
     try {
       await Promise.all([
-        submitCustomBuildRequest({ name: form.name.trim(), email: form.email.trim() || `${form.name.toLowerCase().replace(/[^a-z0-9]+/g,".") || "customer"}@no-email.local`, contact: form.contact.trim() || undefined, budget: form.budget.trim() || undefined, requestText }, token),
+        submitCustomBuildRequest({ name: form.name.trim(), email: form.email.trim() || `${form.name.toLowerCase().replace(/[^a-z0-9]+/g,".") || "customer"}@no-email.local`, contact: form.contact.trim() || undefined, budget: form.budget.trim() || undefined, requestText, customerSpecs: mode === "parts" ? partSpecs.filter((s) => s.label.trim() && s.value.trim()) : [], customerImages: mode === "parts" ? partImages : [] }, token),
         new Promise((r) => setTimeout(r, 3500)),
       ]);
       setSent(true); setStep(4);
       setForm((c) => ({ ...blank, name: c.name, email: c.email, contact: c.contact, mode: c.mode }));
+      setPartSpecs([]);
+      setPartImages([]);
       toast.success("Request submitted. Waiting for admin confirmation.");
       void loadMine();
     } catch (err) {
@@ -128,6 +154,25 @@ export default function CustomBuildRequest() {
                   ].map(([k,label])=>(
                     <label key={k} className={k==="extras"?"sm:col-span-2 block":"block"}><span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#80848e]">{label}</span><input value={String((form as unknown as Record<string,string>)[k] ?? "")} onChange={(e)=>setForm({...form,[k]:e.target.value} as typeof form)} className="h-11 w-full rounded-xl border border-[#d2dbe8] bg-white px-3.5 text-sm" placeholder={`Enter ${label.replace(" *","").toLowerCase()}`} /></label>
                   ))}
+                  <div className="sm:col-span-2 rounded-xl border border-[#dce3ee] bg-[#f8fafe] p-4">
+                    <div className="mb-3 flex items-center justify-between gap-3"><span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#80848e]">Additional specs</span><button type="button" onClick={()=>setPartSpecs((p)=>[...p,{label:"",value:""}].slice(0,24))} className="text-xs font-semibold text-[#5865F2]">+ Add spec</button></div>
+                    <div className="space-y-2">
+                      {partSpecs.map((spec, idx) => (
+                        <div key={idx} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                          <input value={spec.label} onChange={(e)=>setPartSpecs((p)=>p.map((s,i)=>i===idx?{...s,label:e.target.value}:s))} placeholder="Spec label" className="h-10 rounded-lg border border-[#d2dbe8] bg-white px-3 text-sm" />
+                          <input value={spec.value} onChange={(e)=>setPartSpecs((p)=>p.map((s,i)=>i===idx?{...s,value:e.target.value}:s))} placeholder="Spec value" className="h-10 rounded-lg border border-[#d2dbe8] bg-white px-3 text-sm" />
+                          <button type="button" onClick={()=>setPartSpecs((p)=>p.filter((_,i)=>i!==idx))} className="h-10 rounded-lg border border-[#d2dbe8] bg-white px-3 text-xs font-semibold text-[#B91C1C]">Remove</button>
+                        </div>
+                      ))}
+                      {partSpecs.length===0 && <p className="text-xs text-[#80848e]">No extra specs added.</p>}
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2 rounded-xl border border-[#dce3ee] bg-[#f8fafe] p-4">
+                    <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#80848e]">Upload image</span>
+                    <input type="file" accept="image/*" multiple disabled={uploadingPartImage} onChange={(e)=>void handlePartImages(e)} className="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#5865F2]/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-[#5865F2]" />
+                    {uploadingPartImage && <p className="mt-2 text-xs text-[#80848e]">Uploading…</p>}
+                    {partImages.length>0 && <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">{partImages.map((src, idx)=>(<div key={`${src}-${idx}`} className="relative overflow-hidden rounded-lg border border-[#dce3ee] bg-white"><img src={resolveImageUrl(src)} alt={`Uploaded part ${idx+1}`} className="aspect-square w-full object-cover" /><button type="button" onClick={()=>setPartImages((p)=>p.filter((_,i)=>i!==idx))} className="absolute right-1 top-1 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#B91C1C]">Remove</button></div>))}</div>}
+                  </div>
                   <label className="sm:col-span-2 block"><span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[#80848e]">Notes / compatibility concerns</span><textarea value={form.notes} onChange={(e)=>setForm({...form,notes:e.target.value})} rows={4} className="w-full rounded-xl border border-[#d2dbe8] bg-white px-3.5 py-3 text-sm" placeholder="Paste links, part numbers, or special requests..." /></label>
                 </div>
               )}

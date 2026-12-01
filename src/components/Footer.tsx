@@ -27,7 +27,17 @@ const routeMap: Record<string, string> = {
   "Prebuilt PCs": "/prebuilds",
   "Custom Builds": "/custom-builds",
   Monitors: "/monitors",
+  Sales: "/prebuilds",
   "Support Center": "/support",
+  Warranty: "/warranty",
+  "Shipping & Returns": "/shipping-returns",
+  "Contact Us": "/support",
+  "About Us": "/about",
+  Blog: "/blog",
+  Careers: "/careers",
+  Reviews: "/reviews",
+  "Privacy Policy": "/privacy",
+  "Terms of Service": "/terms",
 };
 
 export default function Footer() {
@@ -73,7 +83,7 @@ export default function Footer() {
                   {column.links.map((label) => (
                     <li key={label}>
                       <Link
-                        href={routeMap[label] ?? "#"}
+                        href={routeMap[label] ?? "/support"}
                         className="text-sm text-[#5c5e66] transition-colors hover:text-[#5865F2]"
                       >
                         {label}
@@ -95,10 +105,10 @@ export default function Footer() {
             &copy; <CopyrightYear /> generic pcs. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
-            <Link href="#" className="transition-colors hover:text-[#2e3338]">
+            <Link href="/privacy" className="transition-colors hover:text-[#2e3338]">
               Privacy Policy
             </Link>
-            <Link href="#" className="transition-colors hover:text-[#2e3338]">
+            <Link href="/terms" className="transition-colors hover:text-[#2e3338]">
               Terms of Service
             </Link>
           </div>

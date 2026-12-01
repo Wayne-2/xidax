@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
+import { resolveImageUrl } from "@/lib/image-url";
 import { clearAdminCustomBuildQuote, fetchAdminCustomBuildRequests, updateAdminCustomBuildRequest, type AdminCustomBuildRequest, type AdminCustomBuildQuoteItem } from "@/lib/admin-api";
 
 const STATUSES = ["new","reviewing","quoted","awaiting_payment","paid","building","shipped","completed","cancelled"];
@@ -71,6 +72,8 @@ export default function AdminCustomBuilds() {
                   <select value={String(d.status ?? r.status)} disabled={savingId===r.id} onChange={(e)=>patchDraft(r.id,{status:e.target.value})} className="h-10 rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm">{STATUSES.map((s)=><option key={s} value={s}>{s}</option>)}</select>
                 </div>
                 <div className="mt-3 rounded-xl border border-[#dce3ee] bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">Customer request</p><pre className="mt-2 whitespace-pre-wrap text-xs text-[#5c5e66]">{r.request_text}</pre></div>
+                {(r.customer_specs?.length ?? 0) > 0 && <div className="mt-3 rounded-xl border border-[#dce3ee] bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">Customer specs</p><ul className="mt-2 space-y-1 text-xs text-[#5c5e66]">{r.customer_specs?.map((s, i)=>(<li key={`${s.label}-${i}`}><span className="font-semibold text-[#2e3338]">{s.label}:</span> {s.value}</li>))}</ul></div>}
+                {(r.customer_images?.length ?? 0) > 0 && <div className="mt-3 rounded-xl border border-[#dce3ee] bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">Customer images</p><div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">{r.customer_images?.map((src, i)=>(<a key={`${src}-${i}`} href={resolveImageUrl(src)} target="_blank" rel="noreferrer"><img src={resolveImageUrl(src)} alt={`Customer upload ${i+1}`} className="aspect-square w-full rounded-lg object-cover" /></a>))}</div></div>}
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <label className="block"><span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#80848e]">Quote amount</span><input value={d.quote_amount ?? ""} onChange={(e)=>patchDraft(r.id,{quote_amount: e.target.value === "" ? null : Number(e.target.value)})} type="number" step="0.01" className="h-10 w-full rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm" /></label>

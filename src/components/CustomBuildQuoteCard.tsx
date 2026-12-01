@@ -31,18 +31,21 @@ export default function CustomBuildQuoteCard({
   }
 
   return (
-    <article id={request.id} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#dce3ee] bg-[#eaf0f8] shadow-card transition-colors hover:border-[#5865F2]/60 hover:shadow-card-hover">
+    <article id={request.id} className="group flex h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-[#dce3ee] bg-[#eaf0f8] shadow-card transition-colors hover:border-[#5865F2]/60 hover:shadow-card-hover">
       <div className="flex flex-1 flex-col gap-3 p-5">
         <span className="inline-flex w-fit rounded-full bg-[#5865F2]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#5865F2]">
           Custom quote
         </span>
 
-        <ExpandableContent collapsedHeight={150} label="details">
+        <ExpandableContent collapsedHeight={180} label="details">
           <div className="space-y-3">
             <p className="block text-base font-semibold leading-snug text-[#2e3338]">
               {name}
             </p>
-            {request.quote_message ? <p className="text-sm leading-relaxed text-[#5c5e66]">{request.quote_message}</p> : null}
+            <p className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-[#5c5e66]">
+              Quote ID: <span className="font-mono text-[#2e3338]">{request.id}</span>
+            </p>
+            {request.quote_message ? <p className="text-sm leading-relaxed text-[#5c5e66]"><span className="font-semibold text-[#2e3338]">Description: </span>{request.quote_message}</p> : null}
             <SpecList items={specs.length ? specs : [`Custom build request #${request.id.slice(0, 8)}`, `Requested budget: ${request.budget || "Not specified"}`]} className="pt-1" />
           </div>
         </ExpandableContent>
