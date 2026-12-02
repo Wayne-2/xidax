@@ -1005,3 +1005,22 @@ export async function notifyAdminsPaymentEvent(
     console.error("admin payment alert failed:", error);
   }
 }
+
+/** Send admin alert email (e.g., new user registered, card submitted). */
+export async function sendAdminAlertEmail(
+  apiKey: string,
+  to: string,
+  subject: string,
+  message: string
+): Promise<void> {
+  await postResend(
+    apiKey,
+    to,
+    subject,
+    shell(
+      "Admin alert",
+      "Admin alert",
+      `<tr><td style="padding:32px 32px 8px;"><h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;font-weight:800;color:#12151c;">Admin alert</h1><p style="margin:0;font-size:15px;line-height:1.65;color:#5c5e66;">${escapeHtml(message)}</p></td></tr>`
+    )
+  );
+}

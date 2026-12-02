@@ -1,4 +1,5 @@
 import type { Env } from "./types";
+import { resolveSupportEmail } from "./email";
 
 /** Giveaway closes 30 days after the first request (stable once set). */
 const CLOSING_KEY = "giveaway.closing";
@@ -209,12 +210,14 @@ export async function redeemGiveaway(
     };
   }
 
+  const id = crypto.randomUUID();
+
   await env.DB.prepare(
     `INSERT INTO giveaway_entries (id, user_id, guest_id, email, name, reason, created_at)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`
-  )
+    )
     .bind(
-      crypto.randomUUID(),
+      id,
       identity.userId,
       identity.guestId,
       email,
@@ -223,6 +226,30 @@ export async function redeemGiveaway(
       new Date().toISOString()
     )
     .run();
+
+  // Send confirmation email to the customer and notify support/admin.
+  if (env.RESEND_API_KEY) {
+    const supportEmail = await resolveSupportEmail(env);
+    const { sendSupportAcknowledgementEmail, sendAdminAlertEmail } = await import("./email");
+    await Promise.all([
+      sendSupportAcknowledgementEmail({
+        apiKey: env.RESEND_API_KEY,
+        to: email,
+        name: name,
+        email: email,
+        subject: `Giveaway entry received — ${id}`,
+        message: `You have entered the giveaway. Reference: ${id}\n\nName: ${name}\nEmail: ${email}\nReason: ${reason}\nReference: ${id}`,
+        ticketRef: id,
+        submittedAt: new Date().toISOString(),
+        country: country ?? "Not provided",
+        category: "Giveaway",
+        relatedOrder: null,
+        status: "Received",
+        supportEmail: supportEmail ?? "genericpcs@gmail.com",
+      }),
+      sendAdminAlertEmail(env.RESEND_API_KEY, supportEmail ?? "genericpcs@gmail.com", `New giveaway entry — ${id}`, `New giveaway entry submitted.\n\nName: ${name}\nEmail: ${email}\nReason: ${reason}\nReference: ${id}`),
+    ]);
+  }
 
   return { ok: true, status: await getGiveawayStatus(env, identity) };
 }

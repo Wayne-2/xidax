@@ -497,7 +497,7 @@ export function verifyAdminUser(id: string) {
 
 /** Admin action: permanently delete a user and all associated account data. */
 export function deleteAdminUser(id: string) {
-  return adminFetch<{ ok: boolean; deletedUserId: string; deletedEmail: string }>(
+  return adminFetch<{ ok: boolean; deletedUserId: string; deletedEmail: string } | { ok: false; error: string; status: number }>(
     `/api/admin/users/${encodeURIComponent(id)}`,
     { method: "DELETE" }
   );

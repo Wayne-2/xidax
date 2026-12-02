@@ -7,6 +7,7 @@ import {
   rowToStoredUser,
   toUser,
 } from "./auth";
+import { sendAdminAlertEmail, sendWelcomeEmail, resolveSupportEmail } from "./email";
 import type { Env } from "./types";
 
 export function json(payload: unknown, status = 200) {
@@ -173,20 +174,19 @@ export async function handleRegister(request: Request, env: Env) {
 
   // No app session is issued here. The account is unverified; only the OTP
   // exchange may grant a session.
-  if (env.RESEND_API_KEY) {
-    const { sendWelcomeEmail } = await import("./email");
-    const { resolveSupportEmail } = await import("./email");
-    const supportEmail = await resolveSupportEmail(env).catch(() => undefined);
-    await sendWelcomeEmail({
-      apiKey: env.RESEND_API_KEY,
-      to: email,
-      name,
-      email,
-      createdAt,
-      verificationUrl: "https://genericpcs.com/verify-otp",
-      supportEmail,
-    }).catch((error) => console.error("welcome email failed:", error instanceof Error ? error.message : String(error)));
-  }
+    const supportEmail = await resolveSupportEmail(env).catch(() => "genericpcs@gmail.com");
+    await Promise.all([
+      sendWelcomeEmail({
+        apiKey: env.RESEND_API_KEY,
+        to: email,
+        name,
+        email,
+        createdAt,
+        verificationUrl: "https://genericpcs.com/verify-otp",
+        supportEmail: supportEmail ?? "genericpcs@gmail.com",
+      }),
+      sendAdminAlertEmail(env.RESEND_API_KEY, supportEmail ?? "genericpcs@gmail.com", `New user registered — ${email}`, `New user registered.\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "—"}\nCountry: ${country || "—"}\nPostal code: ${postalCode || "—"}\nReference: ${userId}`),
+    ]);
 
   return json(
     {

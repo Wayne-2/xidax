@@ -27,13 +27,22 @@ export default function ConsoleCard({
   onToggle,
 }: ConsoleCardProps) {
   const { formatMoney } = useRegion();
-  const { items } = useCart();
+  const { items, add, remove } = useCart();
   const accent = category.accent;
   const soldOut = isSoldOut(consoleItem.stock, consoleItem.stockCount);
-  const inStock = consoleItem.stock === "in-stock" && !soldOut;
+  const inCart = items.some((entry) => entry.productId === consoleItem.id);
   const discount = consoleItem.originalPrice
     ? Math.round((1 - consoleItem.price / consoleItem.originalPrice) * 100)
     : 0;
+
+  function toggleCart() {
+    if (soldOut) return;
+    if (inCart) {
+      remove(cartItemFromConsole(consoleItem, category).id);
+    } else {
+      add(cartItemFromConsole(consoleItem, category));
+    }
+  }
 
   return (
     <article
@@ -94,45 +103,36 @@ export default function ConsoleCard({
           View details →
         </Link>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <div>
-            <div className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-xl font-bold text-[#5865F2]">
-                {formatMoney(consoleItem.price)}
-              </span>
-              {consoleItem.originalPrice && (
-                <>
-                  <span className="text-sm text-[#80848e] line-through">
-                    {formatMoney(consoleItem.originalPrice)}
-                  </span>
-                  {discount > 0 && (
-                    <span className="rounded-full bg-[#DC2626]/10 px-2 py-0.5 text-[10px] font-bold text-[#B91C1C]">
-                      Save {discount}%
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-            <span className={`text-[11px] font-semibold ${soldOut ? "text-[#B91C1C]" : inStock ? "text-[#15803D]" : "text-[#B45309]"}`}>
-              {soldOut ? "Sold out" : inStock ? "In stock" : "Built to order"}
-            </span>
-          </div>
-
+        <div className="mt-3 flex items-center gap-2">
           <button
             type="button"
-            onClick={() => onToggle(consoleItem)}
+            aria-pressed={inCart}
+            aria-label={
+              soldOut
+                ? `${consoleItem.name} is sold out`
+                : inCart
+                  ? `Remove ${consoleItem.name} from cart`
+                  : `Add ${consoleItem.name} to cart`
+            }
+            onClick={toggleCart}
             disabled={soldOut}
-            className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${
+            className={`inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${
               soldOut
                 ? "bg-[#9aa3b2] text-white"
-                : added
-                  ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4]"
+                : inCart
+                  ? "border border-[#5865F2]/30 bg-[#5865F2]/10 text-[#4752C4] hover:bg-[#5865F2]/15"
                   : "bg-[#5865F2] text-white hover:bg-[#4752C4]"
             }`}
           >
-            {soldOut ? null : added ? <CheckIcon className="h-4 w-4" /> : <CartIcon className="h-4 w-4" />}
-            {soldOut ? "Sold out" : added ? "Added" : "Add"}
+            {soldOut ? "Sold out" : inCart ? "In cart" : "Add to Cart"}
           </button>
+
+          <Link
+            href={`/monitors/${consoleItem.id}`}
+            className="inline-flex h-11 items-center justify-center rounded-lg border border-[#d2dbe8] bg-white px-4 text-sm font-semibold text-[#5c5e66] transition-colors hover:border-[#5865F2]/40 hover:text-[#2e3338]"
+          >
+            View
+          </Link>
         </div>
       </div>
     </article>

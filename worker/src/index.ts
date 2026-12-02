@@ -105,7 +105,7 @@ import {
   setCatalogPublished,
   type CatalogKind,
 } from "./catalog";
-import { sendContactMessageEmail, sendSupportAcknowledgementEmail, sendVerificationEmail } from "./email";
+import { sendContactMessageEmail, sendCustomBuildUpdateEmail, sendSupportAcknowledgementEmail, sendVerificationEmail } from "./email";
 import { clearCustomBuildQuote, clearMyCustomBuildQuote, createCustomBuildRequest, listCustomBuildRequests, listMyCustomBuildRequests, updateCustomBuildRequest } from "./custom-builds";
 import {
   checkOTPStatus,
@@ -916,6 +916,11 @@ const worker = {
             const closing = await setGiveawayClosing(env, body.closesAt);
             if (!closing.ok) {
               return jsonWithCors({ error: closing.error }, request, env, 400);
+            }
+            if (env.RESEND_API_KEY) {
+              const supportEmail = await getSupportEmail(env);
+              const { sendAdminAlertEmail } = await import("./email");
+              void sendAdminAlertEmail(env.RESEND_API_KEY, supportEmail, `Giveaway closing time updated`, `Giveaway closing time has been set to ${body.closesAt}.`);
             }
           }
 
@@ -1795,7 +1800,7 @@ const worker = {
             const allowed = ["image/png", "image/jpeg", "image/jpg"];
             if (!allowed.includes(file.type)) return json({ error: "Receipt must be PNG, JPG, or JPEG." }, 400);
             if (file.size > max) return json({ error: "Receipt must be 5 MB or smaller." }, 400);
-            const uploaded = await uploadImage(env, file);
+        const uploaded = await uploadImage(env, file);
             if (!uploaded.ok) return json({ error: uploaded.error }, uploaded.status);
             fileUrl = uploaded.url;
             fileName = file.name;
@@ -1807,7 +1812,7 @@ const worker = {
         if (!body) return json({ error: "Invalid request." }, 400);
         const result = await submitPaymentProof(env, proofMatch[1], body);
         if (!result.ok) return json({ error: result.error }, result.status);
-        return json({ status: result.session.status, session: result.session });
+        return jsonWithCors({ status: result.session.status, session: result.session }, request, env);
       }
 
       const walletMatch = path.match(/^\/api\/checkout\/([^/]+)\/wallet$/);
@@ -1857,6 +1862,13 @@ const worker = {
           const supportEmail = await getSupportEmail(env);
           const detail = `Name: ${String(body.name ?? authed?.name ?? "")}\nEmail: ${String(body.email ?? authed?.email ?? "")}\nContact: ${String(body.contact ?? "")}\nBudget: ${String(body.budget ?? "")}\n\nRequest:\n${String(body.requestText ?? body.message ?? "")}`;
           void sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: String(body.name ?? authed?.name ?? "").slice(0,120), email: String(body.email ?? authed?.email ?? "").slice(0,200), subject: `[Custom Build Request] ${String(body.name ?? "Customer").slice(0,60)}`, message: detail.slice(0,5000), country: String(body.contact ?? "") || null });
+          void sendCustomBuildUpdateEmail(env.RESEND_API_KEY, {
+            code: body.code ?? "",
+            discount: Number(body.discount ?? 0),
+            description: typeof body.description === "string" ? body.description : "",
+            startsAt: body.startsAt,
+            expiresAt: body.expiresAt,
+          });
         }
         return json({ ok: true, id: result.id }, 201);
       }
