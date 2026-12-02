@@ -692,6 +692,11 @@ const worker = {
 
           await appendMessage(env, chatSession, "user", question);
 
+          if (env.RESEND_API_KEY) {
+            const supportEmail = await getSupportEmail(env);
+            void sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: "Chat user", email: "", subject: `[Live Chat] New message — ${chatSession.slice(0, 8)}`, message: question, country: null }).catch(() => undefined);
+          }
+
           // Load recent history so the AI can follow the conversation.
           const history = await listMessages(env, chatSession);
           const result = await answerQuestion(env, question, history);
@@ -1801,7 +1806,7 @@ const worker = {
             if (!allowed.includes(file.type)) return json({ error: "Receipt must be PNG, JPG, or JPEG." }, 400);
             if (file.size > max) return json({ error: "Receipt must be 5 MB or smaller." }, 400);
         const uploaded = await uploadImage(env, file);
-            if (!uploaded.ok) return json({ error: uploaded.error }, uploaded.status);
+            if (!uploaded.ok) return jsonWithCors({ error: uploaded.error }, request, env, uploaded.status);
             fileUrl = uploaded.url;
             fileName = file.name;
           }
@@ -1838,8 +1843,8 @@ const worker = {
         const file = formData?.get("file");
         if (!formData || !(file instanceof File) || file.size === 0) return json({ error: "No file provided." }, 400);
         const uploaded = await uploadImage(env, file);
-        if (!uploaded.ok) return json({ error: uploaded.error }, uploaded.status);
-        return json({ url: uploaded.url, key: uploaded.key }, 201);
+        if (!uploaded.ok) return jsonWithCors({ error: uploaded.error }, request, env, uploaded.status);
+        return jsonWithCors({ url: uploaded.url, key: uploaded.key }, request, env, 201);
       }
 
       if (request.method === "POST" && path === "/api/custom-build-requests") {
@@ -1862,13 +1867,6 @@ const worker = {
           const supportEmail = await getSupportEmail(env);
           const detail = `Name: ${String(body.name ?? authed?.name ?? "")}\nEmail: ${String(body.email ?? authed?.email ?? "")}\nContact: ${String(body.contact ?? "")}\nBudget: ${String(body.budget ?? "")}\n\nRequest:\n${String(body.requestText ?? body.message ?? "")}`;
           void sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: String(body.name ?? authed?.name ?? "").slice(0,120), email: String(body.email ?? authed?.email ?? "").slice(0,200), subject: `[Custom Build Request] ${String(body.name ?? "Customer").slice(0,60)}`, message: detail.slice(0,5000), country: String(body.contact ?? "") || null });
-          void sendCustomBuildUpdateEmail(env.RESEND_API_KEY, {
-            code: body.code ?? "",
-            discount: Number(body.discount ?? 0),
-            description: typeof body.description === "string" ? body.description : "",
-            startsAt: body.startsAt,
-            expiresAt: body.expiresAt,
-          });
         }
         return json({ ok: true, id: result.id }, 201);
       }

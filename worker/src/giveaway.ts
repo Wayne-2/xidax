@@ -241,7 +241,7 @@ export async function redeemGiveaway(
         message: `You have entered the giveaway. Reference: ${id}\n\nName: ${name}\nEmail: ${email}\nReason: ${reason}\nReference: ${id}`,
         ticketRef: id,
         submittedAt: new Date().toISOString(),
-        country: country ?? "Not provided",
+        country: "Not provided",
         category: "Giveaway",
         relatedOrder: null,
         status: "Received",

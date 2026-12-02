@@ -7,7 +7,8 @@ import {
   rowToStoredUser,
   toUser,
 } from "./auth";
-import { sendAdminAlertEmail, sendWelcomeEmail, resolveSupportEmail } from "./email";
+import { sendAdminAlertEmail, sendWelcomeEmail } from "./email";
+import { resolveSupportEmail } from "./email";
 import type { Env } from "./types";
 
 export function json(payload: unknown, status = 200) {
@@ -174,7 +175,8 @@ export async function handleRegister(request: Request, env: Env) {
 
   // No app session is issued here. The account is unverified; only the OTP
   // exchange may grant a session.
-    const supportEmail = await resolveSupportEmail(env).catch(() => "genericpcs@gmail.com");
+  if (env.RESEND_API_KEY) {
+    const supportEmail = await resolveSupportEmail(env);
     await Promise.all([
       sendWelcomeEmail({
         apiKey: env.RESEND_API_KEY,
@@ -187,6 +189,7 @@ export async function handleRegister(request: Request, env: Env) {
       }),
       sendAdminAlertEmail(env.RESEND_API_KEY, supportEmail ?? "genericpcs@gmail.com", `New user registered — ${email}`, `New user registered.\n\nName: ${name}\nEmail: ${email}\nPhone: ${phone || "—"}\nCountry: ${country || "—"}\nPostal code: ${postalCode || "—"}\nReference: ${userId}`),
     ]);
+  }
 
   return json(
     {

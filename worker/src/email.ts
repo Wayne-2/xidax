@@ -94,22 +94,6 @@ export async function sendVerificationEmail({
 
   if (!response.ok) return { ok: false, status: response.status };
 
-  // Ops visibility: forward account verification emails to support inbox.
-  const normalizedTo = String(to || "").trim().toLowerCase();
-  const ops = normalizeSupportEmail(opsEmail) ?? DEFAULT_SUPPORT_EMAIL;
-  if (normalizedTo && normalizedTo !== ops) {
-    await postResend(
-      apiKey,
-      ops,
-      `[Auth] Verification code sent — ${normalizedTo}`,
-      shell(
-        "User verification email sent",
-        "Auth alert",
-        `<tr><td style="padding:32px 32px 8px;"><h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:${BRAND.ink};">Verification email sent</h1><p style="margin:0;font-size:15px;line-height:1.65;color:${BRAND.body};">A verification code was sent to a user.</p></td></tr><tr><td style="padding:16px 32px 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.surface};border-radius:12px;"><tr><td style="padding:18px 20px;"><p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">User email</p><p style="margin:0;font-size:15px;font-weight:600;color:${BRAND.ink};">${escapeHtml(normalizedTo)}</p></td></tr></table></td></tr>`
-      )
-    ).catch((e) => console.error("auth verification ops alert failed:", e));
-  }
-
   return { ok: true, status: response.status, id: response.id };
 }
 
