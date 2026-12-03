@@ -70,15 +70,39 @@ export default function CustomBuildRequest() {
   async function handlePartImages(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []).slice(0, 12);
     if (files.length === 0) return;
+
+    const valid: File[] = [];
+    const rejected: string[] = [];
+    for (const file of files) {
+      const name = file.name.toLowerCase();
+      const ext = name.split(".").pop() ?? "";
+      const isHeic = file.type === "image/heic" || file.type === "image/heif" || ext === "heic" || ext === "heif";
+      const supported = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif", "image/avif"].includes(file.type) || ["png", "jpg", "jpeg", "webp", "gif", "avif"].includes(ext);
+      if (isHeic) rejected.push(`${file.name} (HEIC isn't supported — export it as JPG or PNG)`);
+      else if (!supported) rejected.push(`${file.name} (use PNG, JPG, WEBP, GIF, or AVIF)`);
+      else if (file.size > 10 * 1024 * 1024) rejected.push(`${file.name} (over 10 MB)`);
+      else valid.push(file);
+    }
+
+    if (rejected.length > 0) {
+      toast.error(rejected[0] + (rejected.length > 1 ? ` — and ${rejected.length - 1} more` : ""));
+    }
+    if (valid.length === 0) {
+      event.target.value = "";
+      return;
+    }
+
     setUploadingPartImage(true);
     try {
       const uploaded: string[] = [];
-      for (const file of files) {
+      for (const file of valid) {
         const result = await uploadCustomBuildImage(file, token);
         if (result.url) uploaded.push(result.url);
       }
       setPartImages((prev) => [...prev, ...uploaded].slice(0, 12));
-      toast.success(uploaded.length === 1 ? "Image uploaded." : `${uploaded.length} images uploaded.`);
+      if (uploaded.length > 0) {
+        toast.success(uploaded.length === 1 ? "Image uploaded." : `${uploaded.length} images uploaded.`);
+      }
     } catch (err) {
       toast.error((err as { error?: string; message?: string }).error || (err as { message?: string }).message || "Could not upload image.");
     } finally {

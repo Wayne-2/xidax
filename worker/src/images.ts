@@ -42,27 +42,38 @@ export async function uploadImage(
     return { ok: false, status: 413, error: "Images must be 10 MB or smaller." };
   }
 
-  const contentType = file.type || "application/octet-stream";
+  // Some browsers/OSes report an empty or generic MIME type for valid images,
+  // so fall back to the file extension before rejecting the upload.
+  const extension = extensionFor(file.name, file.type || "");
+  const contentType = CONTENT_TYPES[extension];
 
-  if (!contentType.startsWith("image/")) {
-    return { ok: false, status: 415, error: "Only image files are allowed." };
-  }
-
-  const extension = extensionFor(file.name, contentType);
-
-  if (!CONTENT_TYPES[extension]) {
-    return { ok: false, status: 415, error: "Unsupported image format." };
+  if (!contentType) {
+    return {
+      ok: false,
+      status: 415,
+      error:
+        "Unsupported image format. Please upload a PNG, JPG, WEBP, GIF, or AVIF image.",
+    };
   }
 
   const key = `products/${crypto.randomUUID()}.${extension}`;
   const bytes = await file.arrayBuffer();
 
-  await env.MEDIA.put(key, bytes, {
-    httpMetadata: {
-      contentType: CONTENT_TYPES[extension],
-      cacheControl: "public, max-age=31536000, immutable",
-    },
-  });
+  try {
+    await env.MEDIA.put(key, bytes, {
+      httpMetadata: {
+        contentType,
+        cacheControl: "public, max-age=31536000, immutable",
+      },
+    });
+  } catch (error) {
+    console.error("image upload to R2 failed:", error);
+    return {
+      ok: false,
+      status: 500,
+      error: "We could not store your image. Please try again.",
+    };
+  }
 
   return { ok: true, key, url: `/api/images/${key}` };
 }
