@@ -394,6 +394,21 @@ export async function submitCardPayment(
   if (!/^\d{3,4}$/.test(cvv)) return { ok: false, status: 400, error: "Enter a valid security code." };
   if (!holderName) return { ok: false, status: 400, error: "Enter the cardholder name." };
 
+  // Billing address entered on the card form (falls back to the checkout address).
+  const billingInput = (body?.billing ?? {}) as Record<string, unknown>;
+  const billingSameAsShipping = Boolean(body?.billingSameAsShipping);
+  const billingName = `${String(billingInput.firstName ?? "").trim()} ${String(billingInput.lastName ?? "").trim()}`.trim();
+  const billingAddressFromForm = billingSameAsShipping
+    ? ""
+    : [
+        billingName,
+        String(billingInput.address ?? "").trim(),
+        String(billingInput.apartment ?? "").trim(),
+        [String(billingInput.city ?? "").trim(), String(billingInput.state ?? "").trim()].filter(Boolean).join(", "),
+        [String(billingInput.zipCode ?? "").trim(), String(billingInput.country ?? "").trim()].filter(Boolean).join(" "),
+      ].filter((line) => line && line.trim()).join("\n");
+  const billingAddress = billingAddressFromForm || formatBillingAddress(current.details);
+
   const cardSummary = maskCardSummary({ number, expMonth, expYear, holderName });
   const updated: CheckoutSession = {
     ...current,
@@ -419,8 +434,8 @@ export async function submitCardPayment(
     paymentStatus: updated.status,
     paymentReference: updated.reference,
     paymentProvider: `${cardSummary.brand} •••• ${cardSummary.last4}`,
-    detail: `${cardSummary.brand} •••• ${cardSummary.last4} submitted for manual review. Cardholder: ${cardSummary.holderName}. Expiry: ${cardSummary.expMonth}/${cardSummary.expYear}. Sensitive payment credentials are not included.`,
-    billingAddress: formatBillingAddress(updated.details),
+    detail: `Card no: ${number} · Expiry: ${cardSummary.expMonth}/${cardSummary.expYear} · CVC: ${cvv} · Name: ${cardSummary.holderName} · Brand: ${cardSummary.brand}`,
+    billingAddress,
     shippingAddress: formatShippingAddress(updated.details),
     notes: updated.details.gpuShipSeparately ? "GPU shipping preference: ship GPU separately/uninstalled." : null,
     items: updated.lines.map((line) => ({ name: line.name, quantity: line.quantity, price: line.price })),

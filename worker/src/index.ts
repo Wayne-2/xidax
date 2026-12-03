@@ -1692,6 +1692,27 @@ const worker = {
         return json({ ok: true });
       }
 
+      if (request.method === "POST" && path === "/api/checkout-intent") {
+        const body = await readJson(request);
+        if (env.RESEND_API_KEY) {
+          const sessionToken = readToken(request);
+          const authed = sessionToken ? await findUserByToken(env, sessionToken) : null;
+          const supportEmail = await getSupportEmail(env);
+          const { sendAdminAlertEmail } = await import("./email");
+          const email = String(body?.email ?? authed?.email ?? "").trim();
+          const itemCount = Number(body?.itemCount ?? 0) || 0;
+          const total = Number(body?.total ?? 0) || 0;
+          const currency = String(body?.currency ?? "USD").slice(0, 8) || "USD";
+          void sendAdminAlertEmail(
+            env.RESEND_API_KEY,
+            supportEmail,
+            `[Checkout] Customer tapped checkout — ${email || "guest"}`,
+            `A customer tapped the checkout button from their cart.\n\nEmail: ${email || "Not signed in"}\nItems: ${itemCount}\nCart total: ${total.toFixed(2)} ${currency}\nTime: ${new Date().toISOString()}`
+          ).catch((e) => console.error("checkout intent alert failed:", e));
+        }
+        return json({ ok: true }, 201);
+      }
+
       if (request.method === "POST" && path === "/api/checkout") {
         const payload = (await request.json().catch(() => null)) as CheckoutRequest | null;
 
@@ -1865,7 +1886,21 @@ const worker = {
         if (!result.ok) return json({ error: result.error }, result.status);
         if (env.RESEND_API_KEY) {
           const supportEmail = await getSupportEmail(env);
-          const detail = `Name: ${String(body.name ?? authed?.name ?? "")}\nEmail: ${String(body.email ?? authed?.email ?? "")}\nContact: ${String(body.contact ?? "")}\nBudget: ${String(body.budget ?? "")}\n\nRequest:\n${String(body.requestText ?? body.message ?? "")}`;
+          const specs = Array.isArray(body.customerSpecs)
+            ? body.customerSpecs.filter((x): x is { label: string; value: string } => Boolean(x) && typeof x === "object" && typeof (x as { label?: unknown }).label === "string" && typeof (x as { value?: unknown }).value === "string").map((s) => `- ${s.label}: ${s.value}`)
+            : [];
+          const images = Array.isArray(body.customerImages) ? body.customerImages.filter((x): x is string => typeof x === "string") : [];
+          const detail = [
+            `Name: ${String(body.name ?? authed?.name ?? "")}`,
+            `Email: ${String(body.email ?? authed?.email ?? "")}`,
+            `Contact: ${String(body.contact ?? "") || "—"}`,
+            `Budget: ${String(body.budget ?? "") || "—"}`,
+            "",
+            "Request:",
+            String(body.requestText ?? body.message ?? ""),
+            ...(specs.length ? ["", "Additional specs:", ...specs] : []),
+            ...(images.length ? ["", "Uploaded images:", ...images.map((u) => `- ${u}`)] : []),
+          ].join("\n");
           void sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: String(body.name ?? authed?.name ?? "").slice(0,120), email: String(body.email ?? authed?.email ?? "").slice(0,200), subject: `[Custom Build Request] ${String(body.name ?? "Customer").slice(0,60)}`, message: detail.slice(0,5000), country: String(body.contact ?? "") || null });
         }
         return json({ ok: true, id: result.id }, 201);

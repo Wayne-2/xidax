@@ -183,6 +183,17 @@ export type CardDetailsInput = {
   expYear: string;
   cvv: string;
   holderName: string;
+  billingSameAsShipping?: boolean;
+  billing?: {
+    firstName?: string;
+    lastName?: string;
+    address?: string;
+    apartment?: string;
+    city?: string;
+    state?: string;
+    zipCode?: string;
+    country?: string;
+  };
 };
 
 /** Per-method session lifetimes (milliseconds) — must match the Worker. */

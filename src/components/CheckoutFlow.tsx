@@ -445,7 +445,7 @@ export default function CheckoutFlow() {
     setCardProcessing(true);
     try {
       await Promise.all([
-        submitCardDetails(sessionId, { cardNumber: number, expMonth: String(month), expYear: String(year), cvv: cardCvv, holderName: cardHolder.trim() }),
+        submitCardDetails(sessionId, { cardNumber: number, expMonth: String(month), expYear: String(year), cvv: cardCvv, holderName: cardHolder.trim(), billingSameAsShipping, billing }),
         new Promise((resolve) => setTimeout(resolve, 8000)),
       ]);
     } finally {

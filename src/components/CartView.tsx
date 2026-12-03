@@ -8,6 +8,7 @@ import { useCart } from "@/components/CartProvider";
 import { useRegion } from "@/components/RegionProvider";
 import { useToast } from "@/components/ToastProvider";
 import { CheckIcon } from "@/components/BuildIcons";
+import { notifyCheckoutIntent } from "@/lib/api";
 
 export default function CartView() {
   const { token, ready: accountReady } = useAccount();
@@ -25,7 +26,7 @@ export default function CartView() {
     clearPromo,
   } = useCart();
 
-  const { formatMoney } = useRegion();
+  const { formatMoney, region } = useRegion();
   const toast = useToast();
   const [promoInput, setPromoInput] = useState("");
 
@@ -245,6 +246,7 @@ export default function CartView() {
 
           <Link
             href="/checkout?verify=1"
+            onClick={() => { void notifyCheckoutIntent({ itemCount: count, total, currency: region.currency }, token).catch(() => undefined); }}
             className="mt-5 flex h-12 items-center justify-center rounded-xl bg-[#5865F2] text-sm font-semibold text-white hover:bg-[#4752C4]"
           >
             Checkout · {formatMoney(total)}

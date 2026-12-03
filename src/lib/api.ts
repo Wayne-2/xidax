@@ -149,6 +149,20 @@ export async function notifyWirePending(id: string): Promise<{ ok: boolean }> {
   return request<{ ok: boolean }>(`/api/checkout/${encodeURIComponent(id)}/wire-notify`, { method: "POST" });
 }
 
+/** Notifies support that a shopper tapped checkout from the cart. */
+export async function notifyCheckoutIntent(payload: {
+  email?: string | null;
+  itemCount?: number;
+  total?: number;
+  currency?: string;
+}, token?: string | null): Promise<{ ok: boolean }> {
+  return accountRequest<{ ok: boolean }>("/api/checkout-intent", {
+    method: "POST",
+    body: payload,
+    token,
+  });
+}
+
 export async function sendCheckoutOtp(email: string): Promise<{ ok: boolean }> {
   return request<{ ok: boolean }>("/api/checkout/send-otp", { method: "POST", body: JSON.stringify({ email }) });
 }
