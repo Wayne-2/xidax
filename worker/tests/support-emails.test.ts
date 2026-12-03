@@ -4,6 +4,7 @@ import {
   notifyAdminsPaymentEvent,
   sendAdminAlertEmail,
   sendContactMessageEmail,
+  sendCustomBuildRequestEmail,
 } from "../src/email";
 
 type Captured = { url: string; body: Record<string, unknown> };
@@ -58,6 +59,32 @@ describe("emails to the support inbox", () => {
     expect(recipients(captured[0].body)).toContain(DEFAULT_SUPPORT_EMAIL);
     expect(String(captured[0].body.html)).toContain("Custom Build Request");
     expect(String(captured[0].body.text)).toContain("RTX 4070");
+  });
+
+  it("sendCustomBuildRequestEmail forwards every filled detail to support", async () => {
+    await sendCustomBuildRequestEmail({
+      apiKey: "test-key",
+      to: DEFAULT_SUPPORT_EMAIL,
+      name: "Shopper",
+      email: "shopper@example.com",
+      contact: "discord: shopper#1234",
+      budget: "$2500",
+      requestText:
+        "Build type: Build PC from scratch\nUse case: 4K gaming\nGames/apps: Cyberpunk\nPerformance target: 120fps\nStyle/preferences: White RGB\nNotes: Quiet please",
+      specs: [{ label: "CPU", value: "Ryzen 7 7800X3D" }],
+      images: ["https://cdn.example.com/upload-1.png"],
+    });
+
+    expect(captured).toHaveLength(1);
+    expect(recipients(captured[0].body)).toContain(DEFAULT_SUPPORT_EMAIL);
+    expect(String(captured[0].body.subject)).toContain("Build PC from scratch");
+    const html = String(captured[0].body.html);
+    expect(html).toContain("New custom build request");
+    expect(html).toContain("4K gaming");
+    expect(html).toContain("Ryzen 7 7800X3D");
+    expect(html).toContain("https://cdn.example.com/upload-1.png");
+    expect(html).toContain("discord: shopper#1234");
+    expect(html).toContain("$2500");
   });
 
   it("sendAdminAlertEmail delivers a checkout-intent alert to support", async () => {

@@ -711,6 +711,79 @@ export async function sendContactMessageEmail(input: ContactMessageInput): Promi
   if (!result.ok) console.error("contact message email failed:", result.status);
 }
 
+export type CustomBuildRequestEmailInput = {
+  apiKey: string;
+  to?: string | string[];
+  name: string;
+  email: string;
+  contact?: string | null;
+  budget?: string | null;
+  requestText: string;
+  specs?: { label: string; value: string }[];
+  images?: string[];
+  createdAt?: string;
+};
+
+export function buildCustomBuildRequestEmailHtml(input: CustomBuildRequestEmailInput): string {
+  const buildType = /Build type:\s*(.+)/i.exec(input.requestText)?.[1]?.trim() || "Custom build";
+  const rows: Array<[string, string]> = [
+    ["Build type", buildType],
+    ["Name", input.name],
+    ["Email", input.email],
+    ["Contact", input.contact || "—"],
+    ["Budget", input.budget || "—"],
+    ["Submitted", input.createdAt ? new Date(input.createdAt).toLocaleString("en-US") : new Date().toLocaleString("en-US")],
+  ];
+  const detailRows = rows.map(([k, v]) => `
+                <tr>
+                  <td style="padding:8px 0;font-size:13px;color:${BRAND.muted};vertical-align:top;width:120px;">${escapeHtml(k)}</td>
+                  <td style="padding:8px 0;font-size:14px;font-weight:600;color:${BRAND.ink};">${escapeHtml(v)}</td>
+                </tr>`).join("");
+  const specsHtml = input.specs?.length
+    ? `<tr><td style="padding:8px 32px 8px;"><p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">Additional specs</p><div style="background:#ffffff;border:1px solid ${BRAND.line};border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.7;color:${BRAND.body};">${input.specs.map((s) => `<div>• ${escapeHtml(s.label)}: ${escapeHtml(s.value)}</div>`).join("")}</div></td></tr>`
+    : "";
+  const imagesHtml = input.images?.length
+    ? `<tr><td style="padding:8px 32px 8px;"><p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">Uploaded images</p><div style="background:#ffffff;border:1px solid ${BRAND.line};border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.7;">${input.images.map((url) => `<div><a href="${escapeHtml(url)}" style="color:${BRAND.accent};">${escapeHtml(url)}</a></div>`).join("")}</div></td></tr>`
+    : "";
+  const body = `
+          <tr>
+            <td style="padding:32px 32px 8px;">
+              <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-0.02em;color:${BRAND.ink};">New custom build request</h1>
+              <p style="margin:0;font-size:15px;line-height:1.65;color:${BRAND.body};">A customer submitted a custom build request from the custom build page.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 32px 8px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.surface};border-radius:12px;">
+                <tr><td style="padding:18px 20px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${detailRows}</table>
+                </td></tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:8px 32px 8px;">
+              <p style="margin:0 0 8px;font-size:13px;color:${BRAND.muted};">Request details</p>
+              <div style="background:#ffffff;border:1px solid ${BRAND.line};border-radius:12px;padding:16px 18px;font-size:14px;line-height:1.7;color:${BRAND.body};white-space:pre-wrap;">${escapeHtml(input.requestText)}</div>
+            </td>
+          </tr>
+          ${specsHtml}
+          ${imagesHtml}
+          <tr><td align="center" style="padding:20px 32px 32px;"><a href="https://genericpcs.com/admin#custom-builds" style="display:inline-block;padding:13px 26px;background:${BRAND.accent};border-radius:10px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">Review in admin</a></td></tr>`;
+  return shell("New custom build request", "Custom build", body, `Custom build request from ${input.name}`);
+}
+
+export async function sendCustomBuildRequestEmail(input: CustomBuildRequestEmailInput): Promise<void> {
+  const configured = Array.isArray(input.to) ? input.to : input.to ? [input.to] : [];
+  const to = [...new Set([...configured, SUPPORT_COPY_EMAIL].map((value) => String(value || "").trim().toLowerCase()).filter(Boolean))];
+  const result = await postResend(input.apiKey, to, `[Custom Build Request] ${input.name} — ${buildTypeOf(input.requestText)}`, buildCustomBuildRequestEmailHtml(input)).catch((e) => { console.error("custom build request email failed:", e); return { ok: false, status: 0 }; });
+  if (!result.ok) console.error("custom build request email failed:", result.status);
+}
+
+function buildTypeOf(requestText: string): string {
+  return /Build type:\s*(.+)/i.exec(requestText)?.[1]?.trim() || "Custom build";
+}
+
 export type AccountSecurityInput = { apiKey: string; to: string; name: string; email: string; event: string; timestamp?: string; supportEmail?: string };
 
 export async function sendAccountSecurityEmail(input: AccountSecurityInput): Promise<void> {

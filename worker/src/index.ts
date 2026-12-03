@@ -105,7 +105,7 @@ import {
   setCatalogPublished,
   type CatalogKind,
 } from "./catalog";
-import { sendContactMessageEmail, sendCustomBuildUpdateEmail, sendSupportAcknowledgementEmail, sendVerificationEmail } from "./email";
+import { sendContactMessageEmail, sendCustomBuildRequestEmail, sendCustomBuildUpdateEmail, sendSupportAcknowledgementEmail, sendVerificationEmail } from "./email";
 import { clearCustomBuildQuote, clearMyCustomBuildQuote, createCustomBuildRequest, listCustomBuildRequests, listMyCustomBuildRequests, updateCustomBuildRequest } from "./custom-builds";
 import {
   checkOTPStatus,
@@ -1887,21 +1887,20 @@ const worker = {
         if (env.RESEND_API_KEY) {
           const supportEmail = await getSupportEmail(env);
           const specs = Array.isArray(body.customerSpecs)
-            ? body.customerSpecs.filter((x): x is { label: string; value: string } => Boolean(x) && typeof x === "object" && typeof (x as { label?: unknown }).label === "string" && typeof (x as { value?: unknown }).value === "string").map((s) => `- ${s.label}: ${s.value}`)
+            ? body.customerSpecs.filter((x): x is { label: string; value: string } => Boolean(x) && typeof x === "object" && typeof (x as { label?: unknown }).label === "string" && typeof (x as { value?: unknown }).value === "string")
             : [];
           const images = Array.isArray(body.customerImages) ? body.customerImages.filter((x): x is string => typeof x === "string") : [];
-          const detail = [
-            `Name: ${String(body.name ?? authed?.name ?? "")}`,
-            `Email: ${String(body.email ?? authed?.email ?? "")}`,
-            `Contact: ${String(body.contact ?? "") || "—"}`,
-            `Budget: ${String(body.budget ?? "") || "—"}`,
-            "",
-            "Request:",
-            String(body.requestText ?? body.message ?? ""),
-            ...(specs.length ? ["", "Additional specs:", ...specs] : []),
-            ...(images.length ? ["", "Uploaded images:", ...images.map((u) => `- ${u}`)] : []),
-          ].join("\n");
-          void sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: String(body.name ?? authed?.name ?? "").slice(0,120), email: String(body.email ?? authed?.email ?? "").slice(0,200), subject: `[Custom Build Request] ${String(body.name ?? "Customer").slice(0,60)}`, message: detail.slice(0,5000), country: String(body.contact ?? "") || null });
+          void sendCustomBuildRequestEmail({
+            apiKey: env.RESEND_API_KEY,
+            to: supportEmail,
+            name: String(body.name ?? authed?.name ?? "").slice(0, 120),
+            email: String(body.email ?? authed?.email ?? "").slice(0, 200),
+            contact: String(body.contact ?? "").slice(0, 120) || null,
+            budget: String(body.budget ?? "").slice(0, 120) || null,
+            requestText: String(body.requestText ?? body.message ?? "").slice(0, 5000),
+            specs,
+            images,
+          }).catch((e) => console.error("custom build request email failed:", e));
         }
         return json({ ok: true, id: result.id }, 201);
       }
