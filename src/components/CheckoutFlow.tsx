@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { CheckIcon } from "@/components/BuildIcons";
 import PaymentFailedModal from "@/components/PaymentFailedModal";
+import PaymentSuccessModal from "@/components/PaymentSuccessModal";
 import PromoCountdown from "@/components/PromoCountdown";
 import { useAccount } from "@/components/AccountProvider";
 import { useCart } from "@/components/CartProvider";
@@ -15,6 +16,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { AppError } from "@/lib/errors";
 import {
   checkoutOtpStatus,
+  clearCartRemote,
   confirmPayment,
   createCheckoutSession,
   fetchWallets,
@@ -141,7 +143,7 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement> & { error?: st
 export default function CheckoutFlow() {
   const router = useRouter();
   const { token, user } = useAccount();
-  const { items, subtotal, promo, ready } = useCart();
+  const { items, subtotal, promo, ready, clear } = useCart();
   const { region, setCountry: setRegionCountry } = useRegion();
   const toast = useToast();
 
@@ -176,6 +178,7 @@ export default function CheckoutFlow() {
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(false);
   const [billing, setBilling] = useState({ firstName: "", lastName: "", address: "", apartment: "", city: "", state: "", zipCode: "", country: "" });
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
+  const [paidToastId, setPaidToastId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!appliedDiscount?.expiresAt) return;
@@ -278,7 +281,13 @@ export default function CheckoutFlow() {
         const fresh = await getCheckoutSession(session.id);
         if (cancelled || !fresh) return;
         setSession(fresh);
-        if (fresh.status === "paid") { clearRememberedCheckoutSession(user?.id); toast.success("Payment confirmed."); }
+        if (fresh.status === "paid") {
+          clearRememberedCheckoutSession(user?.id);
+          setSession(fresh);
+          setNow(Date.now());
+          setPaidToastId(Date.now());
+          toast.success("Payment confirmed.");
+        }
       } catch {}
     }, 4000);
     return () => { cancelled = true; window.clearInterval(timer); };
@@ -1065,6 +1074,23 @@ export default function CheckoutFlow() {
           onUpdateCard={() => { setCardFailureVisible(false); setSession((c) => c ? { ...c, status: "awaiting_payment" } : c); }}
           onPayWithCrypto={() => { setCardFailureVisible(false); changeMethod("crypto"); }}
           onPayWithWire={() => { setCardFailureVisible(false); changeMethod("wire"); }}
+        />
+      )}
+      {paidToastId && session?.status === "paid" && (
+        <PaymentSuccessModal
+          reference={session.reference}
+          total={session.total}
+          email={session.details.email}
+          onClose={() => {
+            setPaidToastId(null);
+            clearCartRemote(token)
+              .then(() => {
+                setItems([]);
+                setSelectedItemIds([]);
+                router.replace("/");
+              })
+              .catch(() => setPaidToastId(null));
+          }}
         />
       )}
     </div>
