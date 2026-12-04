@@ -10,6 +10,7 @@ import {
   uploadProductImage,
   type AdminWallet,
 } from "@/lib/admin-api";
+import { resolveImageUrl } from "@/lib/image-url";
 
 const NETWORK_OPTIONS = [
   { value: "btc", label: "Bitcoin (BTC)", defaultCurrency: "BTC" },
@@ -230,7 +231,7 @@ export default function AdminWallets({ embedded = false }: { embedded?: boolean 
                 >
                   <div className="flex min-w-0 flex-1 gap-3">
                     {wallet.qrCodeUrl ? (
-                      <img src={wallet.qrCodeUrl} alt={`${wallet.label} QR`} className="h-14 w-14 shrink-0 rounded-lg border border-[#dce3ee] bg-white object-contain p-1" />
+                      <img src={resolveImageUrl(wallet.qrCodeUrl)} alt={`${wallet.label} QR`} className="h-14 w-14 shrink-0 rounded-lg border border-[#dce3ee] bg-white object-contain p-1" />
                     ) : (
                       <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-[#d2dbe8] bg-[#f8fafe] text-[10px] text-[#80848e]">No QR</div>
                     )}
@@ -410,7 +411,7 @@ export default function AdminWallets({ embedded = false }: { embedded?: boolean 
               />
               {draft.qrCodeUrl && (
                 <div className="mt-2 flex items-center gap-3">
-                  <img src={draft.qrCodeUrl} alt="QR preview" className="h-20 w-20 rounded-lg border border-[#dce3ee] bg-white object-contain p-1" />
+                  <img src={resolveImageUrl(draft.qrCodeUrl)} alt="QR preview" className="h-20 w-20 rounded-lg border border-[#dce3ee] bg-white object-contain p-1" />
                   <button type="button" onClick={() => setDraft((c) => ({ ...c, qrCodeUrl: "" }))} className="text-xs font-semibold text-[#B91C1C] hover:underline">Remove QR</button>
                 </div>
               )}

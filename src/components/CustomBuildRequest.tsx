@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckIcon } from "@/components/BuildIcons";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { useAccount } from "@/components/AccountProvider";
 import { useToast } from "@/components/ToastProvider";
 import CustomBuildQuoteCard from "@/components/CustomBuildQuoteCard";
@@ -17,11 +18,11 @@ const blank = { mode: "scratch" as Mode, name: "", email: "", contact: "", budge
 export default function CustomBuildRequest() {
   const toast = useToast();
   const { token, user } = useAccount();
-  const [mode, setMode] = useState<Mode>("scratch");
+  const [mode, setMode] = usePersistedState<Mode>("custom-build.mode", "scratch");
   const [step, setStep] = useState<Step>(1);
-  const [form, setForm] = useState(blank);
-  const [partSpecs, setPartSpecs] = useState<CustomBuildSpec[]>([]);
-  const [partImages, setPartImages] = useState<string[]>([]);
+  const [form, setForm] = usePersistedState("custom-build.form", blank);
+  const [partSpecs, setPartSpecs] = usePersistedState<CustomBuildSpec[]>("custom-build.specs", []);
+  const [partImages, setPartImages] = usePersistedState<string[]>("custom-build.images", []);
   const [uploadingPartImage, setUploadingPartImage] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [processing, setProcessing] = useState(false);

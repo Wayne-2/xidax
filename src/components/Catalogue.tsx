@@ -57,6 +57,7 @@ export default function Catalogue() {
           promoCode: typeof p.promoCode === "string" ? p.promoCode : null,
           promoDiscount: typeof p.promoDiscount === "number" ? p.promoDiscount : 0,
           promoEnabled: Boolean(p.promoEnabled),
+          promoExpiresAt: typeof p.promoExpiresAt === "string" ? p.promoExpiresAt : null,
         }));
         setBuilds(mapped);
       } catch {

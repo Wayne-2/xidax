@@ -1,5 +1,6 @@
 "use client";
 
+import { useConsent } from "@/components/ConsentProvider";
 import { useSiteConfig } from "@/components/SiteConfigProvider";
 import Image from "next/image";
 import Link from "next/link";
@@ -42,6 +43,7 @@ const routeMap: Record<string, string> = {
 
 export default function Footer() {
   const { supportEmail } = useSiteConfig();
+  const { reset } = useConsent();
   return (
     <footer className="border-b-2 border-[#5865F2] bg-[#eaf0f8] text-[#2e3338]">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -111,6 +113,13 @@ export default function Footer() {
             <Link href="/terms" className="transition-colors hover:text-[#2e3338]">
               Terms of Service
             </Link>
+            <button
+              type="button"
+              onClick={reset}
+              className="transition-colors hover:text-[#2e3338]"
+            >
+              Cookie settings
+            </button>
           </div>
         </div>
       </div>

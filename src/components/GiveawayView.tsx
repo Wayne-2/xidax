@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAccount } from "@/components/AccountProvider";
 import { ArrowIcon, CheckIcon, InfoIcon } from "@/components/BuildIcons";
 import { useToast } from "@/components/ToastProvider";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { resolveImageUrls } from "@/lib/image-url";
 import {
   fetchGiveawayStatus,
@@ -45,9 +46,9 @@ export default function GiveawayView() {
   const toast = useToast();
   const [status, setStatus] = useState<GiveawayStatus | null>(null);
   const [loading, setLoading] = useState(true);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [reason, setReason] = useState("");
+  const [name, setName] = usePersistedState("giveaway.name", "");
+  const [email, setEmail] = usePersistedState("giveaway.email", "");
+  const [reason, setReason] = usePersistedState("giveaway.reason", "");
   const [submitting, setSubmitting] = useState(false);
   const prize = status?.prize ?? null;
   const prizeImages = resolveImageUrls(prize?.images ?? []);

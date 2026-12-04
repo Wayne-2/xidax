@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import ProductImageGrid from "@/components/ProductImageGrid";
+import PromoFieldsInput from "@/components/admin/PromoFieldsInput";
 import TaggedSpecsInput, { type Spec } from "@/components/admin/TaggedSpecsInput";
 import {
   deleteCatalogItem,
@@ -32,6 +33,7 @@ type Form = {
   promoCode: string | null;
   promoDiscount: number;
   promoEnabled: boolean;
+  promoExpiresAt: string | null;
 };
 
 const EMPTY: Form = {
@@ -51,6 +53,7 @@ const EMPTY: Form = {
   promoCode: null,
   promoDiscount: 10,
   promoEnabled: false,
+  promoExpiresAt: null,
 };
 
 // Standard values come from the card templates; the admin selects these
@@ -128,6 +131,8 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
       promoCode: d.promoCode ? String(d.promoCode) : null,
       promoDiscount: Number(d.promoDiscount ?? 10),
       promoEnabled: d.promoEnabled === true,
+      promoExpiresAt:
+        typeof d.promoExpiresAt === "string" && d.promoExpiresAt ? String(d.promoExpiresAt) : null,
     });
   }
 
@@ -181,6 +186,7 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
         promoCode: form.promoCode,
         promoDiscount: form.promoDiscount,
         promoEnabled: form.promoEnabled && Boolean(form.promoCode),
+        promoExpiresAt: form.promoExpiresAt,
       };
 
       await saveCatalogItem(kind, payload, editing ?? (form.id || undefined));
@@ -350,6 +356,16 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
               </div>
             ))}
           </div>
+
+          <PromoFieldsInput
+            value={{
+              promoCode: form.promoCode,
+              promoDiscount: form.promoDiscount,
+              promoEnabled: form.promoEnabled,
+              promoExpiresAt: form.promoExpiresAt,
+            }}
+            onChange={(promo) => setForm({ ...form, ...promo })}
+          />
 
           <button type="submit" disabled={saving || uploading} className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#5865F2] px-5 text-sm font-semibold text-white hover:bg-[#4752C4] disabled:opacity-50">
             {saving ? "Saving…" : editing ? "Save changes" : "Create item"}

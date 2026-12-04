@@ -163,12 +163,29 @@ export async function notifyCheckoutIntent(payload: {
   });
 }
 
-export async function sendCheckoutOtp(email: string): Promise<{ ok: boolean }> {
-  return request<{ ok: boolean }>("/api/checkout/send-otp", { method: "POST", body: JSON.stringify({ email }) });
+export async function sendCheckoutOtp(email: string, token?: string | null): Promise<{ ok: boolean }> {
+  return accountRequest<{ ok: boolean }>("/api/checkout/send-otp", {
+    method: "POST",
+    body: { email },
+    token,
+  });
 }
 
-export async function verifyCheckoutOtp(email: string, otp: string): Promise<{ ok: boolean }> {
-  return request<{ ok: boolean }>("/api/checkout/verify-otp", { method: "POST", body: JSON.stringify({ email, otp }) });
+export async function verifyCheckoutOtp(email: string, otp: string, token?: string | null): Promise<{ ok: boolean }> {
+  return accountRequest<{ ok: boolean }>("/api/checkout/verify-otp", {
+    method: "POST",
+    body: { email, otp },
+    token,
+  });
+}
+
+/** Whether this signed-in customer still needs a checkout email code. */
+export async function checkoutOtpStatus(email: string, token?: string | null): Promise<{ verified: boolean }> {
+  return accountRequest<{ verified: boolean }>("/api/checkout/otp-status", {
+    method: "POST",
+    body: { email },
+    token,
+  });
 }
 
 export async function updateCheckoutWallet(

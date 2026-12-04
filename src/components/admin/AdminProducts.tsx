@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
 import ProductImageGrid from "@/components/ProductImageGrid";
+import PromoFieldsInput from "@/components/admin/PromoFieldsInput";
 import TaggedSpecsInput, { type Spec } from "@/components/admin/TaggedSpecsInput";
 import { specsToSummary } from "@/data/spec-tags";
 import {
@@ -32,6 +33,7 @@ const EMPTY_FORM: ProductInput = {
   promoCode: null,
   promoDiscount: 10,
   promoEnabled: false,
+  promoExpiresAt: null,
   published: true,
 };
 
@@ -86,6 +88,7 @@ export default function AdminProducts() {
       promoCode: product.promoCode,
       promoDiscount: product.promoDiscount || 10,
       promoEnabled: product.promoEnabled,
+      promoExpiresAt: product.promoExpiresAt,
       published: product.published,
     });
     setSpecDraft(parseLegacySpecs(product.specs));
@@ -358,6 +361,16 @@ export default function AdminProducts() {
               />
             </div>
           </Field>
+
+          <PromoFieldsInput
+            value={{
+              promoCode: form.promoCode,
+              promoDiscount: form.promoDiscount,
+              promoEnabled: form.promoEnabled,
+              promoExpiresAt: form.promoExpiresAt,
+            }}
+            onChange={(promo) => setForm((current) => ({ ...current, ...promo }))}
+          />
 
           <button
             type="submit"

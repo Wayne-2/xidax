@@ -5,6 +5,7 @@ import {
   luhnValid,
   maskCardSummary,
   shouldExpireSession,
+  wireExpiryAfterDetails,
 } from "../src/checkout";
 import { normalize } from "../src/admin-wallets";
 import {
@@ -158,6 +159,23 @@ describe("shouldExpireSession", () => {
     expect(METHOD_TTL_MS.card).toBe(15 * 60 * 1000);
     expect(METHOD_TTL_MS.crypto).toBe(30 * 60 * 1000);
     expect(METHOD_TTL_MS.wire).toBe(48 * 60 * 60 * 1000);
+  });
+
+  it("gives bank details a full 48h window from when they are sent", () => {
+    const now = Date.parse("2026-01-01T00:00:00.000Z");
+    // The request was created 47 hours ago, so it only has an hour left.
+    const almostExpired = new Date(now + 60 * 60 * 1000).toISOString();
+
+    expect(wireExpiryAfterDetails(almostExpired, now)).toBe(
+      new Date(now + METHOD_TTL_MS.wire).toISOString()
+    );
+  });
+
+  it("never shortens an existing longer wire window", () => {
+    const now = Date.parse("2026-01-01T00:00:00.000Z");
+    const later = new Date(now + METHOD_TTL_MS.wire * 2).toISOString();
+
+    expect(wireExpiryAfterDetails(later, now)).toBe(later);
   });
 
   it("exposes a clear card-unavailable message", () => {

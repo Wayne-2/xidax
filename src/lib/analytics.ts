@@ -1,6 +1,7 @@
 "use client";
 
 import { getFirebaseAppAsync } from "@/lib/firebase-client";
+import { hasConsent } from "@/lib/consent";
 
 /**
  * Google Analytics for the storefront.
@@ -24,6 +25,7 @@ let loaded = false;
 export async function loadAnalytics(): Promise<unknown | null> {
   if (!analyticsEnabled()) return null;
   if (typeof window === "undefined") return null;
+  if (!hasConsent()) return null;
   if (loaded) return null;
 
   try {

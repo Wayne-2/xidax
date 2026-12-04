@@ -350,6 +350,7 @@ export type Product = {
   promoCode: string | null;
   promoDiscount: number;
   promoEnabled: boolean;
+  promoExpiresAt: string | null;
   published: boolean;
   createdAt: string;
   updatedAt: string;
@@ -371,6 +372,7 @@ export type ProductInput = {
   promoCode: string | null;
   promoDiscount: number;
   promoEnabled: boolean;
+  promoExpiresAt: string | null;
   published: boolean;
 };
 

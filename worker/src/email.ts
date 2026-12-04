@@ -455,6 +455,8 @@ export type SendWireDetailsInput = {
   amount: string;
   currency: string;
   wireDetails: WireDetailsPayload;
+  /** Lets the shopper resume the exact checkout session from the email. */
+  checkoutId?: string;
 };
 
 export type WireDetailsPayload = {
@@ -517,7 +519,7 @@ export function buildWireDetailsEmailHtml(input: SendWireDetailsInput): string {
           </tr>
           <tr>
             <td align="center" style="padding:24px 32px 32px;">
-              <a href="https://genericpcs.com/checkout" style="display:inline-block;padding:13px 26px;background:${BRAND.accent};border-radius:10px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">
+              <a href="${input.checkoutId ? `https://genericpcs.com/checkout?session=${encodeURIComponent(input.checkoutId)}` : "https://genericpcs.com/checkout"}" style="display:inline-block;padding:13px 26px;background:${BRAND.accent};border-radius:10px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">
                 Open checkout
               </a>
             </td>
@@ -546,6 +548,8 @@ export type SendWirePendingInput = {
   amount: string;
   currency: string;
   country: string;
+  /** Lets the shopper resume the exact checkout session from the email. */
+  checkoutId?: string;
 };
 
 export function buildWirePendingCustomerEmailHtml(input: SendWirePendingInput): string {
@@ -572,7 +576,15 @@ export function buildWirePendingCustomerEmailHtml(input: SendWirePendingInput): 
                 </td></tr>
               </table>
             </td>
-          </tr>`;
+          </tr>
+          ${input.checkoutId ? `
+          <tr>
+            <td align="center" style="padding:0 32px 32px;">
+              <a href="https://genericpcs.com/checkout?session=${encodeURIComponent(input.checkoutId)}" style="display:inline-block;padding:13px 26px;background:${BRAND.accent};border-radius:10px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">
+                View your checkout
+              </a>
+            </td>
+          </tr>` : ""}`;
   return shell("Wire transfer pending", "Wire transfer", body);
 }
 

@@ -21,6 +21,7 @@ export type CartItem = {
   promoCode?: string | null;
   promoDiscount?: number;
   promoEnabled?: boolean;
+  promoExpiresAt?: string | null;
   gpuShipSeparately?: boolean;
 };
 
@@ -47,6 +48,7 @@ export function cartItemFromLaptop(
     promoCode: laptop.promoCode ?? null,
     promoDiscount: laptop.promoDiscount ?? 0,
     promoEnabled: laptop.promoEnabled === true,
+    promoExpiresAt: laptop.promoExpiresAt ?? null,
   };
 }
 
@@ -70,6 +72,7 @@ export function cartItemFromConsole(
     promoCode: console.promoCode ?? null,
     promoDiscount: console.promoDiscount ?? 0,
     promoEnabled: console.promoEnabled === true,
+    promoExpiresAt: console.promoExpiresAt ?? null,
   };
 }
 
@@ -90,6 +93,7 @@ export function cartItemFromPrebuild(prebuild: Prebuild): CartItem {
     promoCode: prebuild.promoCode ?? null,
     promoDiscount: prebuild.promoDiscount ?? 0,
     promoEnabled: prebuild.promoEnabled === true,
+    promoExpiresAt: prebuild.promoExpiresAt ?? null,
   };
 }
 
@@ -116,6 +120,7 @@ export function cartItemFromCustomBuildRequest(request: CustomBuildRequest): Car
     promoCode: null,
     promoDiscount: 0,
     promoEnabled: false,
+    promoExpiresAt: null,
   };
 }
 

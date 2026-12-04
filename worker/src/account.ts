@@ -479,6 +479,10 @@ export async function handleUserOrders(request: Request, env: Env) {
       created_at: string;
     }>();
 
+  // Orders still awaiting payment can be resumed in the original checkout
+  // session, so the shopper keeps the same wire request/bank details.
+  const resumable = new Set(["pending", "awaiting_payment", "awaiting_admin", "submitted"]);
+
   return json({
     orders: (rows.results ?? []).map((row) => ({
       id: row.id,
@@ -490,7 +494,9 @@ export async function handleUserOrders(request: Request, env: Env) {
       status: row.status,
       method: row.method ?? "",
       date: row.created_at,
-      href: `/profile`,
+      href: resumable.has(row.status)
+        ? `/checkout?session=${encodeURIComponent(row.id)}`
+        : `/profile`,
       createdAt: row.created_at,
     })),
   });

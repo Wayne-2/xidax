@@ -4,7 +4,8 @@ import { getWallet, listWallets } from "./admin-wallets";
 import {
   customerAndSupportRecipients,
   notifyAdminsPaymentEvent,
-  sendCheckoutWireSetupAlert,
+  resolveSupportEmail,
+  sendAdminAlertEmail,
   sendOrderPlacedEmail,
   sendReceiptEmail,
   sendWireDetailsEmail,
@@ -135,6 +136,19 @@ export function shouldExpireSession(
     session.status === "awaiting_payment" ||
     session.status === "awaiting_admin"
   );
+}
+
+/**
+ * Wire bank details stay usable for a full wire window from the moment the
+ * admin forwards them, even if the original request was created earlier.
+ */
+export function wireExpiryAfterDetails(
+  currentExpiresAt: string,
+  now = Date.now()
+): string {
+  const current = new Date(currentExpiresAt).getTime();
+  const minimum = now + METHOD_TTL_MS.wire;
+  return new Date(Math.max(Number.isFinite(current) ? current : 0, minimum)).toISOString();
 }
 
 async function persistOrder(env: Env, session: CheckoutSession) {
@@ -421,7 +435,7 @@ export async function submitCardPayment(
 
   await syncSessionStatus(env, updated);
 
-  void notifyAdminsPaymentEvent(env, {
+  await notifyAdminsPaymentEvent(env, {
     kind: "card",
     event: "review",
     reference: updated.reference,
@@ -510,7 +524,7 @@ export async function confirmPaymentSent(
       ? updated.instructions.walletLabel
       : null;
 
-  void notifyAdminsPaymentEvent(env, {
+  await notifyAdminsPaymentEvent(env, {
     kind: updated.method,
     reference: updated.reference,
     amount: updated.total,
@@ -623,7 +637,7 @@ export async function submitPaymentProof(
       ? updated.instructions.walletLabel
       : null;
 
-  void notifyAdminsPaymentEvent(env, {
+  await notifyAdminsPaymentEvent(env, {
     kind: updated.method,
     reference: updated.reference,
     amount: updated.total,
@@ -833,9 +847,9 @@ export async function createCheckout(
       : method === "crypto"
         ? "Complete your crypto transfer on the checkout page and submit proof of payment."
         : "Your card details were received and are awaiting admin review.") + gpuNote;
-    void sendOrderPlacedEmail({
+    await sendOrderPlacedEmail({
       apiKey: env.RESEND_API_KEY,
-      to: await customerAndSupportRecipients(env, session.details.email),
+      to: session.details.email,
       reference: session.reference,
       customerName: customerName(session.details),
       method: session.method,
@@ -844,8 +858,8 @@ export async function createCheckout(
       lines: session.lines.map((l) => ({ name: l.name, quantity: l.quantity, price: l.price })),
       paymentInstructions,
     });
-    if (session.details.gpuShipSeparately) {
-      void notifyAdminsPaymentEvent(env, {
+    if (method === "wire") {
+      await notifyAdminsPaymentEvent(env, {
         kind: "wire",
         event: "requested",
         reference: session.reference,
@@ -853,8 +867,18 @@ export async function createCheckout(
         currency: session.currency,
         customerName: customerName(session.details),
         customerEmail: session.details.email,
-        detail: "GPU shipping preference: ship GPU separately/uninstalled.",
-      }).catch((e) => console.error("gpu ship preference admin alert failed:", e));
+        detail: "New wire transfer order — add bank details for this customer in admin Payments/Orders.",
+      } satisfies AdminPaymentAlertInput).catch((e) => console.error("wire order admin alert failed:", e));
+    }
+
+    if (session.details.gpuShipSeparately) {
+      const supportEmail = await resolveSupportEmail(env);
+      await sendAdminAlertEmail(
+        env.RESEND_API_KEY,
+        supportEmail,
+        `[${session.reference}] GPU shipping preference — ${method}`,
+        `Customer asked to ship the GPU separately/uninstalled.\n\nReference: ${session.reference}\nMethod: ${method}\nCustomer: ${customerName(session.details)}\nEmail: ${session.details.email}\nTotal: ${session.total} ${session.currency}`
+      ).catch((e) => console.error("gpu ship preference admin alert failed:", e));
     }
   }
 
@@ -870,6 +894,10 @@ export async function getSessionById(
 
 /** Admin sets wire bank details for an order; status moves to awaiting_payment. */
 function checkoutOtpKey(email: string) { return `checkout-otp:${email.trim().toLowerCase()}`; }
+function checkoutOtpTrustKey(uid: string, email: string) { return `checkout-otp-ok:user:${uid}:${email.trim().toLowerCase()}`; }
+// Once a signed-in customer verifies a checkout email, remember it for the
+// life of a normal login session instead of asking again every checkout.
+const CHECKOUT_OTP_TRUST_SECONDS = 30 * 24 * 60 * 60;
 function randomOtp() { return String(Math.floor(100000 + Math.random() * 900000)); }
 async function hashCheckoutOtp(env: Env, email: string, otp: string) {
   const salt = typeof env.OTP_SECRET === "string" && env.OTP_SECRET ? env.OTP_SECRET : "checkout";
@@ -894,13 +922,13 @@ export async function sendCheckoutOtp(env: Env, emailRaw: string): Promise<{ ok:
   const opsEmail = await resolveSupportEmail(env);
   const sent = await sendVerificationEmail({ apiKey: env.RESEND_API_KEY, to: email, otp, opsEmail });
   if (!sent.ok) return { ok: false, status: 502, error: "Could not send verification email." };
-  void sendCheckoutWireSetupAlert({ apiKey: env.RESEND_API_KEY, to: (await (await import("./email")).resolveSupportEmail(env)), customerEmail: email });
   return { ok: true };
 }
 
-export async function verifyCheckoutOtp(env: Env, emailRaw: string, otpRaw: string): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+export async function verifyCheckoutOtp(env: Env, emailRaw: string, otpRaw: string, uidRaw?: string): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
   const email = String(emailRaw || "").trim().toLowerCase();
   const otp = String(otpRaw || "").trim();
+  const uid = String(uidRaw || "").trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, status: 400, error: "Enter a valid email address." };
   if (!/^\d{6}$/.test(otp)) return { ok: false, status: 400, error: "Enter the 6-digit code." };
   const key = checkoutOtpKey(email);
@@ -915,12 +943,23 @@ export async function verifyCheckoutOtp(env: Env, emailRaw: string, otpRaw: stri
   }
   await env.SESSIONS.delete(key);
   await env.SESSIONS.put(`checkout-otp-ok:${email}`, "1", { expirationTtl: 60 * 60 });
+  if (uid) {
+    await env.SESSIONS.put(checkoutOtpTrustKey(uid, email), "1", { expirationTtl: CHECKOUT_OTP_TRUST_SECONDS });
+  }
   return { ok: true };
 }
 
-export async function isCheckoutOtpVerified(env: Env, emailRaw: string): Promise<boolean> {
+export async function isCheckoutOtpVerified(
+  env: Env,
+  emailRaw: string,
+  opts?: { uid?: string | null }
+): Promise<boolean> {
   const email = String(emailRaw || "").trim().toLowerCase();
   if (!email) return false;
+  // The customer must verify the checkout email at least once; after that the
+  // verification is remembered for this user + email for the session.
+  const uid = String(opts?.uid ?? "").trim();
+  if (uid && (await env.SESSIONS.get(checkoutOtpTrustKey(uid, email))) === "1") return true;
   return (await env.SESSIONS.get(`checkout-otp-ok:${email}`)) === "1";
 }
 
@@ -942,12 +981,13 @@ export async function notifyWirePending(
       amount: current.instructions.amount,
       currency: current.instructions.billingCurrency,
       country: current.details.country || "Unknown",
+      checkoutId: current.id,
     }).catch((error) => {
       console.error("wire pending email failed:", error);
     });
   }
 
-  void notifyAdminsPaymentEvent(env, {
+  await notifyAdminsPaymentEvent(env, {
     kind: "wire",
     event: "requested",
     reference: current.reference,
@@ -1014,6 +1054,7 @@ export async function applyWireDetails(
   const updated: CheckoutSession = {
     ...current,
     status: "awaiting_payment",
+    expiresAt: wireExpiryAfterDetails(current.expiresAt),
     wireDetails,
     instructions:
       current.instructions.method === "wire"
@@ -1025,7 +1066,7 @@ export async function applyWireDetails(
 
   // Forward the same bank-details email to the shopper and the ops inbox.
   if (env.RESEND_API_KEY && current.details.email) {
-    void sendWireDetailsEmail({
+    await sendWireDetailsEmail({
       apiKey: env.RESEND_API_KEY,
       to: await customerAndSupportRecipients(env, current.details.email),
       reference: current.reference,
@@ -1033,12 +1074,13 @@ export async function applyWireDetails(
       amount: current.instructions.amount,
       currency: current.instructions.billingCurrency,
       wireDetails,
+      checkoutId: current.id,
     }).catch((error) => {
       console.error("wire details email failed:", error);
     });
   }
 
-  void notifyAdminsPaymentEvent(env, {
+  await notifyAdminsPaymentEvent(env, {
     kind: "wire",
     event: "sent",
     reference: current.reference,

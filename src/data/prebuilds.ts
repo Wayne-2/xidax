@@ -16,6 +16,7 @@ export type Prebuild = {
   promoCode?: string | null;
   promoDiscount?: number;
   promoEnabled?: boolean;
+  promoExpiresAt?: string | null;
 };
 
 export const prebuilds: Prebuild[] = [

@@ -22,7 +22,12 @@ import { useAccount } from "@/components/AccountProvider";
 const PROMO_KEY = "genericpcs.promo";
 const CACHE_KEY = "genericpcs.cart.cache";
 
-export type AppliedPromo = { code: string; rate: number; description?: string | null };
+export type AppliedPromo = {
+  code: string;
+  rate: number;
+  description?: string | null;
+  expiresAt?: string | null;
+};
 
 type CartContextValue = {
   items: CartItem[];
@@ -46,6 +51,46 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [promo, setPromo] = useState<AppliedPromo | null>(null);
   const [ready, setReady] = useState(false);
+
+  // Restore a previously applied promo, unless it has already expired.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(PROMO_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as AppliedPromo;
+      if (!parsed?.code || typeof parsed.rate !== "number") {
+        window.localStorage.removeItem(PROMO_KEY);
+        return;
+      }
+      if (parsed.expiresAt && Date.parse(parsed.expiresAt) <= Date.now()) {
+        window.localStorage.removeItem(PROMO_KEY);
+        return;
+      }
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore saved promo after mount
+      setPromo(parsed);
+    } catch {
+      window.localStorage.removeItem(PROMO_KEY);
+    }
+  }, []);
+
+  // Drop the promo the moment its timer reaches zero.
+  useEffect(() => {
+    if (!promo?.expiresAt) return;
+    const end = Date.parse(promo.expiresAt);
+    if (!Number.isFinite(end)) return;
+    const remaining = end - Date.now();
+    if (remaining <= 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- remove expired promo
+      setPromo(null);
+      window.localStorage.removeItem(PROMO_KEY);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setPromo(null);
+      window.localStorage.removeItem(PROMO_KEY);
+    }, remaining + 1000);
+    return () => window.clearTimeout(timer);
+  }, [promo]);
 
   // Load cart from the Worker.
   useEffect(() => {
@@ -89,7 +134,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         const firstLine = items[0]?.productId ? `${items[0].kind}-${items[0].productId}` : undefined;
         const result = await validateProductPromo(code, firstLine);
         if (result.promo?.code) {
-          const next = { code: result.promo.code, rate: result.promo.discount / 100, description: result.promo.description ?? null };
+          const next = {
+            code: result.promo.code,
+            rate: result.promo.discount / 100,
+            description: result.promo.description ?? null,
+            expiresAt: result.promo.expiresAt ?? null,
+          };
           setPromo(next);
           window.localStorage.setItem(PROMO_KEY, JSON.stringify(next));
           return null;

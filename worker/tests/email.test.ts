@@ -104,6 +104,25 @@ describe("wire details email", () => {
     expect(html).toContain("<!doctype html>");
     expect(html).toContain("</html>");
   });
+
+  it("links back to the exact checkout session when an id is provided", () => {
+    const linked = buildWireDetailsEmailHtml({
+      apiKey: "test",
+      to: "customer@example.com",
+      reference: "PCM-ABC123",
+      customerName: "Wayne",
+      amount: "1999.00",
+      currency: "USD",
+      checkoutId: "chs_abc123",
+      wireDetails: {
+        bankName: "First Bank",
+        accountNumber: "0123456789",
+        beneficiary: "Generic PCs",
+      },
+    });
+
+    expect(linked).toContain("checkout?session=chs_abc123");
+  });
 });
 
 describe("admin payment alert", () => {

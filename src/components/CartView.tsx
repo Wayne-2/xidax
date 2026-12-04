@@ -8,6 +8,7 @@ import { useCart } from "@/components/CartProvider";
 import { useRegion } from "@/components/RegionProvider";
 import { useToast } from "@/components/ToastProvider";
 import { CheckIcon } from "@/components/BuildIcons";
+import PromoCountdown from "@/components/PromoCountdown";
 import { notifyCheckoutIntent } from "@/lib/api";
 
 export default function CartView() {
@@ -29,12 +30,26 @@ export default function CartView() {
   const { formatMoney, region } = useRegion();
   const toast = useToast();
   const [promoInput, setPromoInput] = useState("");
+  const [clock, setClock] = useState<number | null>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- start client clock after mount
+    setClock(Date.now());
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => { if (accountReady && !token) router.replace("/login?next=%2Fcart"); }, [accountReady, token, router]);
   if (!accountReady || !token) return null;
 
+  const now = clock;
+  const isLive = (expiresAt?: string | null) =>
+    !expiresAt || now === null || Date.parse(expiresAt) > now;
+  const itemPromo = items.find(
+    (item) => item.promoEnabled && item.promoCode && isLive(item.promoExpiresAt)
+  );
   const productDiscount = items.reduce((sum, item) => {
-    if (!item.promoEnabled || !item.promoCode) return sum;
+    if (!item.promoEnabled || !item.promoCode || !isLive(item.promoExpiresAt)) return sum;
     return sum + item.price * item.quantity * ((item.promoDiscount ?? 0) / 100);
   }, 0);
   const discount = productDiscount > 0
@@ -180,7 +195,7 @@ export default function CartView() {
               <div className="flex justify-between text-[#15803D]">
                 <dt className="flex items-center gap-1">
                   <CheckIcon className="h-3.5 w-3.5" />
-                  {promo?.code ?? items.find((item) => item.promoEnabled && item.promoCode)?.promoCode}
+                  {promo?.code ?? itemPromo?.promoCode}
                 </dt>
                 <dd className="font-semibold">−{formatMoney(discount)}</dd>
               </div>
@@ -226,6 +241,14 @@ export default function CartView() {
             {promo?.description && (
               <p className="mt-2 rounded-lg bg-[#5865F2]/5 px-3 py-2 text-xs leading-relaxed text-[#5c5e66]">
                 <span className="font-semibold text-[#4752C4]">{promo.code}:</span> {promo.description}
+              </p>
+            )}
+            {(promo?.expiresAt || itemPromo?.promoExpiresAt) && (
+              <p className="mt-2 rounded-lg bg-[#5865F2]/5 px-3 py-2 text-xs text-[#5c5e66]">
+                <PromoCountdown
+                  expiresAt={promo?.expiresAt ?? itemPromo?.promoExpiresAt}
+                  className="font-semibold text-[#4752C4]"
+                />
               </p>
             )}
             {promo && (

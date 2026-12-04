@@ -39,6 +39,7 @@ export type Console = {
   promoCode?: string | null;
   promoDiscount?: number;
   promoEnabled?: boolean;
+  promoExpiresAt?: string | null;
 };
 
 export const consoleCategories: ConsoleCategory[] = [

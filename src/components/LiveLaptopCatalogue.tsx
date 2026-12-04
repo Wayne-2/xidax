@@ -62,6 +62,8 @@ function normalizeLaptop(item: { id?: string; data?: Record<string, unknown> }):
   const originalPrice = Number(data.originalPrice);
   const promoDiscount = Number(data.promoDiscount);
   const promoCode = typeof data.promoCode === "string" && data.promoCode.trim() ? data.promoCode.trim() : undefined;
+  const promoExpiresAt =
+    typeof data.promoExpiresAt === "string" && data.promoExpiresAt ? data.promoExpiresAt : undefined;
 
   return {
     id,
@@ -81,6 +83,7 @@ function normalizeLaptop(item: { id?: string; data?: Record<string, unknown> }):
     promoCode,
     promoDiscount: Number.isFinite(promoDiscount) && promoDiscount > 0 ? promoDiscount : undefined,
     promoEnabled: data.promoEnabled === true && Boolean(promoCode),
+    promoExpiresAt,
   };
 }
 

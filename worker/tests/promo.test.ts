@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { lookupPromo, roundMoney } from "../src/promo";
 
-function fakeEnv(products: { id: string; promo_discount: number }[] = []) {
+function fakeEnv(
+  products: {
+    id: string;
+    promo_discount: number;
+    promo_expires_at?: string | null;
+  }[] = []
+) {
   return {
     DB: {
       prepare: (sql: string) => ({
@@ -62,5 +68,32 @@ describe("lookupPromo", () => {
     );
 
     expect(result).toBeNull();
+  });
+
+  it("ignores expired product promos", async () => {
+    const result = await lookupPromo(
+      fakeEnv([
+        {
+          id: "p1",
+          promo_discount: 15,
+          promo_expires_at: "2020-01-01T00:00:00.000Z",
+        },
+      ]),
+      "PCM-ABC123",
+      ["prebuild-p1"]
+    );
+
+    expect(result).toBeNull();
+  });
+
+  it("returns the expiry for live product promos", async () => {
+    const expiresAt = new Date(Date.now() + 3_600_000).toISOString();
+    const result = await lookupPromo(
+      fakeEnv([{ id: "p1", promo_discount: 15, promo_expires_at: expiresAt }]),
+      "PCM-ABC123",
+      ["prebuild-p1"]
+    );
+
+    expect(result?.expiresAt).toBe(expiresAt);
   });
 });

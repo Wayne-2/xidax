@@ -54,6 +54,8 @@ function normalizeMonitor(item: { id?: string; data?: Record<string, unknown> })
   const originalPrice = Number(data.originalPrice);
   const promoDiscount = Number(data.promoDiscount);
   const promoCode = typeof data.promoCode === "string" && data.promoCode.trim() ? data.promoCode.trim() : undefined;
+  const promoExpiresAt =
+    typeof data.promoExpiresAt === "string" && data.promoExpiresAt ? data.promoExpiresAt : undefined;
   const badgeRaw = typeof data.badge === "string" ? data.badge.trim() : "";
   const badge = ["Best seller", "New", "Sale", "Pro pick"].includes(badgeRaw) ? (badgeRaw as Console["badge"]) : undefined;
 
@@ -75,6 +77,7 @@ function normalizeMonitor(item: { id?: string; data?: Record<string, unknown> })
     promoCode,
     promoDiscount: Number.isFinite(promoDiscount) && promoDiscount > 0 ? promoDiscount : undefined,
     promoEnabled: data.promoEnabled === true && Boolean(promoCode),
+    promoExpiresAt,
   } as Console;
 }
 

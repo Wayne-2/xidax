@@ -5,6 +5,7 @@ import { CheckIcon } from "@/components/BuildIcons";
 import { useAccount } from "@/components/AccountProvider";
 import { useToast } from "@/components/ToastProvider";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import type { AccountProductPayload } from "@/lib/api";
 
 function DesktopIcon({ className = "h-4 w-4" }: { className?: string }) {
@@ -80,10 +81,10 @@ function TrashIcon({ className = "h-4 w-4" }: { className?: string }) {
 
 export default function ProductRegistration() {
   const { products, addProduct, removeProduct } = useAccount();
-  const [kind, setKind] = useState<"pc" | "laptop">("pc");
-  const [name, setName] = useState("");
-  const [orderNumber, setOrderNumber] = useState("");
-  const [purchasedOn, setPurchasedOn] = useState("");
+  const [kind, setKind] = usePersistedState<"pc" | "laptop">("product-registration.kind", "pc");
+  const [name, setName] = usePersistedState("product-registration.name", "");
+  const [orderNumber, setOrderNumber] = usePersistedState("product-registration.order", "");
+  const [purchasedOn, setPurchasedOn] = usePersistedState("product-registration.purchased", "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [issuedProduct, setIssuedProduct] =
     useState<AccountProductPayload | null>(null);

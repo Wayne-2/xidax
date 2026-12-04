@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ArrowIcon } from "@/components/BuildIcons";
 import { useAccount } from "@/components/AccountProvider";
 import { useToast } from "@/components/ToastProvider";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { friendlyError } from "@/lib/errors";
 import { countries } from "@/data/account";
 import {
@@ -70,13 +71,13 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
   const searchParams = useSearchParams();
   const { user, ready, signIn, signUp, busy } = useAccount();
   const toast = useToast();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [name, setName] = usePersistedState("auth.name", "");
+  const [email, setEmail] = usePersistedState("auth.email", "");
+  const [phone, setPhone] = usePersistedState("auth.phone", "");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [country, setCountry] = useState("United States");
-  const [postal, setPostal] = useState("");
+  const [country, setCountry] = usePersistedState("auth.country", "United States");
+  const [postal, setPostal] = usePersistedState("auth.postal", "");
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);

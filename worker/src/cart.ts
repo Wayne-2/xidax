@@ -15,6 +15,10 @@ export type CartItem = {
   accent: string;
   artCategory: string;
   image?: string;
+  promoCode?: string | null;
+  promoDiscount?: number;
+  promoEnabled?: boolean;
+  promoExpiresAt?: string | null;
 };
 
 type Row = {
@@ -44,6 +48,20 @@ function normalizeItem(raw: unknown): CartItem | null {
     ? Math.min(MAX_QUANTITY, Math.max(1, quantity))
     : 1;
 
+  const promoCode =
+    typeof item.promoCode === "string"
+      ? item.promoCode.trim().toUpperCase().slice(0, 32) || null
+      : null;
+  const rawDiscount = Number(item.promoDiscount);
+  const promoDiscount = Number.isFinite(rawDiscount)
+    ? Math.min(100, Math.max(0, rawDiscount))
+    : 0;
+  const promoExpiryTime =
+    typeof item.promoExpiresAt === "string" ? Date.parse(item.promoExpiresAt) : NaN;
+  const promoExpiresAt = Number.isFinite(promoExpiryTime)
+    ? new Date(promoExpiryTime).toISOString()
+    : null;
+
   return {
     id,
     kind: typeof item.kind === "string" ? item.kind.slice(0, 40) : "prebuild",
@@ -60,6 +78,10 @@ function normalizeItem(raw: unknown): CartItem | null {
     artCategory:
       typeof item.artCategory === "string" ? item.artCategory.slice(0, 40) : "",
     image: typeof item.image === "string" ? item.image.slice(0, 500) : undefined,
+    promoCode,
+    promoDiscount,
+    promoEnabled: item.promoEnabled === true && Boolean(promoCode),
+    promoExpiresAt,
   };
 }
 

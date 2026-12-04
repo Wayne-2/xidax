@@ -32,6 +32,7 @@ export type Laptop = {
   promoCode?: string | null;
   promoDiscount?: number;
   promoEnabled?: boolean;
+  promoExpiresAt?: string | null;
 };
 
 export const laptopCategories: LaptopCategory[] = [

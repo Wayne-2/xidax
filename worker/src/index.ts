@@ -541,9 +541,16 @@ async function handleDeleteAccount(request: Request, env: Env) {
 }
 
 const worker = {
-  async handleFetch(request: Request, env: Env) {
+  async handleFetch(request: Request, env: Env, ctx?: ExecutionContext) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "");
+
+    // Background work (notification emails) must use ctx.waitUntil in Workers,
+    // otherwise the runtime can cancel it once the response is returned.
+    const background = (task: Promise<unknown>) => {
+      if (ctx?.waitUntil) ctx.waitUntil(task);
+      else void task.catch(() => undefined);
+    };
 
     if (request.method === "OPTIONS") {
       return jsonWithCors({}, request, env);
@@ -694,7 +701,7 @@ const worker = {
 
           if (env.RESEND_API_KEY) {
             const supportEmail = await getSupportEmail(env);
-            void sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: "Chat user", email: "", subject: `[Live Chat] New message — ${chatSession.slice(0, 8)}`, message: question, country: null }).catch(() => undefined);
+            background(sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: "Chat user", email: "", subject: `[Live Chat] New message — ${chatSession.slice(0, 8)}`, message: question, country: null }).catch(() => undefined));
           }
 
           // Load recent history so the AI can follow the conversation.
@@ -925,7 +932,7 @@ const worker = {
             if (env.RESEND_API_KEY) {
               const supportEmail = await getSupportEmail(env);
               const { sendAdminAlertEmail } = await import("./email");
-              void sendAdminAlertEmail(env.RESEND_API_KEY, supportEmail, `Giveaway closing time updated`, `Giveaway closing time has been set to ${body.closesAt}.`);
+              background(sendAdminAlertEmail(env.RESEND_API_KEY, supportEmail, `Giveaway closing time updated`, `Giveaway closing time has been set to ${body.closesAt}.`));
             }
           }
 
@@ -1074,6 +1081,7 @@ const worker = {
             network: String(body.network ?? ""),
             currency: String(body.currency ?? ""),
             address: String(body.address ?? ""),
+            qrCodeUrl: typeof body.qrCodeUrl === "string" ? body.qrCodeUrl : null,
             active: body.active !== false,
           });
 
@@ -1098,6 +1106,7 @@ const worker = {
           if (typeof body.network === "string") patch.network = body.network;
           if (typeof body.currency === "string") patch.currency = body.currency;
           if (typeof body.address === "string") patch.address = body.address;
+          if (body.qrCodeUrl === null || typeof body.qrCodeUrl === "string") patch.qrCodeUrl = body.qrCodeUrl;
           if (typeof body.active === "boolean") patch.active = body.active;
 
           const result = await updateWallet(env, adminWalletMatch[1], patch);
@@ -1687,9 +1696,20 @@ const worker = {
         const body = await readJson(request);
         const email = typeof body?.email === "string" ? body.email : "";
         const otp = typeof body?.otp === "string" ? body.otp : "";
-        const result = await verifyCheckoutOtp(env, email, otp);
+        const sessionToken = readToken(request);
+        const authedUser = sessionToken ? await findUserByToken(env, sessionToken) : null;
+        const result = await verifyCheckoutOtp(env, email, otp, authedUser?.id);
         if (!result.ok) return json({ error: result.error }, result.status);
         return json({ ok: true });
+      }
+
+      if (request.method === "POST" && path === "/api/checkout/otp-status") {
+        const body = await readJson(request);
+        const email = typeof body?.email === "string" ? body.email : "";
+        const sessionToken = readToken(request);
+        const authedUser = sessionToken ? await findUserByToken(env, sessionToken) : null;
+        const verified = await isCheckoutOtpVerified(env, email, { uid: authedUser?.id });
+        return json({ verified });
       }
 
       if (request.method === "POST" && path === "/api/checkout-intent") {
@@ -1703,12 +1723,12 @@ const worker = {
           const itemCount = Number(body?.itemCount ?? 0) || 0;
           const total = Number(body?.total ?? 0) || 0;
           const currency = String(body?.currency ?? "USD").slice(0, 8) || "USD";
-          void sendAdminAlertEmail(
+          background(sendAdminAlertEmail(
             env.RESEND_API_KEY,
             supportEmail,
             `[Checkout] Customer tapped checkout — ${email || "guest"}`,
             `A customer tapped the checkout button from their cart.\n\nEmail: ${email || "Not signed in"}\nItems: ${itemCount}\nCart total: ${total.toFixed(2)} ${currency}\nTime: ${new Date().toISOString()}`
-          ).catch((e) => console.error("checkout intent alert failed:", e));
+          ).catch((e) => console.error("checkout intent alert failed:", e)));
         }
         return json({ ok: true }, 201);
       }
@@ -1727,13 +1747,13 @@ const worker = {
         }
 
         const email = typeof payload.details?.email === "string" ? payload.details.email : "";
-        if (!(await isCheckoutOtpVerified(env, email))) {
+        if (!(await isCheckoutOtpVerified(env, email, { uid: authedUser.id }))) {
           return json({ error: "Email verification required before checkout.", code: "checkout_otp_required" }, 403);
         }
 
         if (env.RESEND_API_KEY) {
           const { notifyAdminsPaymentEvent } = await import("./email");
-          void notifyAdminsPaymentEvent(env, { kind: (payload.method === "crypto" ? "crypto" : payload.method === "wire" ? "wire" : "card"), event: "requested", reference: "CHECKOUT", amount: Number(payload.total || 0), currency: String(payload.currency || "USD"), customerName: String(payload.details?.firstName || "") + " " + String(payload.details?.lastName || ""), customerEmail: email || authedUser.email || "", detail: `Checkout submit attempted (${String(payload.method || "unknown")}).` });
+          background(notifyAdminsPaymentEvent(env, { kind: (payload.method === "crypto" ? "crypto" : payload.method === "wire" ? "wire" : "card"), event: "requested", reference: "CHECKOUT", amount: Number(payload.total || 0), currency: String(payload.currency || "USD"), customerName: String(payload.details?.firstName || "") + " " + String(payload.details?.lastName || ""), customerEmail: email || authedUser.email || "", detail: `Checkout submit attempted (${String(payload.method || "unknown")}).` }));
         }
 
         const result = await createCheckout(env, request, payload);
@@ -1741,7 +1761,7 @@ const worker = {
         if (!result.ok) {
           if (env.RESEND_API_KEY) {
             const supportEmail = await getSupportEmail(env);
-            void sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: authedUser.name || "Checkout user", email: authedUser.email || email, subject: `Checkout failed: ${result.error}`, message: `Checkout create failed for ${authedUser.email || email}.\nError: ${result.error}\nMethod: ${String(payload.method ?? "")}\nTotal: ${String(payload.total ?? "")} ${String(payload.currency ?? "")}`, country: String(payload.details?.country ?? "") || null }).catch(() => undefined);
+            background(sendContactMessageEmail({ apiKey: env.RESEND_API_KEY, to: supportEmail, name: authedUser.name || "Checkout user", email: authedUser.email || email, subject: `Checkout failed: ${result.error}`, message: `Checkout create failed for ${authedUser.email || email}.\nError: ${result.error}\nMethod: ${String(payload.method ?? "")}\nTotal: ${String(payload.total ?? "")} ${String(payload.currency ?? "")}`, country: String(payload.details?.country ?? "") || null }).catch(() => undefined));
           }
           return json({ error: result.error }, result.status);
         }
@@ -1890,7 +1910,7 @@ const worker = {
             ? body.customerSpecs.filter((x): x is { label: string; value: string } => Boolean(x) && typeof x === "object" && typeof (x as { label?: unknown }).label === "string" && typeof (x as { value?: unknown }).value === "string")
             : [];
           const images = Array.isArray(body.customerImages) ? body.customerImages.filter((x): x is string => typeof x === "string") : [];
-          void sendCustomBuildRequestEmail({
+          background(sendCustomBuildRequestEmail({
             apiKey: env.RESEND_API_KEY,
             to: supportEmail,
             name: String(body.name ?? authed?.name ?? "").slice(0, 120),
@@ -1900,7 +1920,7 @@ const worker = {
             requestText: String(body.requestText ?? body.message ?? "").slice(0, 5000),
             specs,
             images,
-          }).catch((e) => console.error("custom build request email failed:", e));
+          }).catch((e) => console.error("custom build request email failed:", e)));
         }
         return json({ ok: true, id: result.id }, 201);
       }
@@ -1983,11 +2003,11 @@ const worker = {
     }
   },
 
-  async fetch(request: Request, env: Env) {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext) {
     // Add CORS headers to EVERY response, including handlers that use the
     // plain json() helper. Without this, browsers reject responses from
     // cross-origin calls even though the Worker processed them successfully.
-    const response = await this.handleFetch(request, env);
+    const response = await this.handleFetch(request, env, ctx);
     const headers = new Headers(response.headers);
 
     for (const [name, value] of Object.entries(corsHeaders(request, env))) {

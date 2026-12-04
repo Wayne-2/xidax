@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import {
   fetchChatHistory,
   sendChatMessage,
@@ -26,7 +27,7 @@ export default function LiveChatPanel({
   onClose: () => void;
 }) {
   const [messages, setMessages] = useState<ChatMessagePayload[]>([]);
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = usePersistedState("live-chat.draft", "");
   const [sending, setSending] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>(QUICK_REPLIES);
   const [loading, setLoading] = useState(false);

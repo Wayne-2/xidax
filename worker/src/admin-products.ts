@@ -18,6 +18,7 @@ export type Product = {
   promoCode: string | null;
   promoDiscount: number;
   promoEnabled: boolean;
+  promoExpiresAt: string | null;
   published: boolean;
   createdAt: string;
   updatedAt: string;
@@ -43,10 +44,17 @@ type Row = {
   promo_code: string | null;
   promo_discount: number;
   promo_enabled: number;
+  promo_expires_at: string | null;
   published: number;
   created_at: string;
   updated_at: string;
 };
+
+function toIsoOrNull(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
 
 function parseImages(raw: string | null): string[] {
   if (!raw) return [];
@@ -77,6 +85,7 @@ function rowToProduct(row: Row): Product {
     promoCode: row.promo_code ?? null,
     promoDiscount: Number(row.promo_discount ?? 0),
     promoEnabled: row.promo_enabled === 1,
+    promoExpiresAt: row.promo_expires_at ?? null,
     published: row.published === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -127,6 +136,7 @@ export type ProductInput = {
   promoCode: string | null;
   promoDiscount: number;
   promoEnabled: boolean;
+  promoExpiresAt: string | null;
   published: boolean;
 };
 
@@ -163,6 +173,7 @@ export function validateProductInput(
   const promoCodeRaw = typeof body.promoCode === "string" ? body.promoCode.trim().toUpperCase() : "";
   const promoCode = promoCodeRaw ? promoCodeRaw.slice(0, 32) : null;
   const promoDiscount = Number(body.promoDiscount ?? 0);
+  const promoExpiresAt = toIsoOrNull(body.promoExpiresAt);
 
   if (!name) return { ok: false, error: "Name is required." };
   if (!image) return { ok: false, error: "Image is required." };
@@ -202,6 +213,7 @@ export function validateProductInput(
       promoCode,
       promoDiscount: Number.isFinite(promoDiscount) ? promoDiscount : 0,
       promoEnabled: body.promoEnabled === true && Boolean(promoCode),
+      promoExpiresAt,
       published: body.published !== false,
     },
   };
@@ -218,9 +230,9 @@ export async function createProduct(
     `INSERT INTO products
        (id, name, image, images, brand, price, original_price, stock, stock_count,
         flagship, specs, featured, featured_order, promo_code, promo_discount,
-        promo_enabled, published, created_at, updated_at)
+        promo_enabled, promo_expires_at, published, created_at, updated_at)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-        ?16, ?17, ?18, ?18)`
+        ?16, ?17, ?18, ?19, ?19)`
   )
     .bind(
       id,
@@ -239,6 +251,7 @@ export async function createProduct(
       input.promoCode,
       input.promoDiscount,
       input.promoEnabled ? 1 : 0,
+      input.promoExpiresAt,
       input.published ? 1 : 0,
       now
     )
@@ -261,8 +274,8 @@ export async function updateProduct(
        name = ?1, image = ?2, images = ?3, brand = ?4, price = ?5, original_price = ?6,
        stock = ?7, stock_count = ?8, flagship = ?9, specs = ?10, featured = ?11,
        featured_order = ?12, promo_code = ?13, promo_discount = ?14,
-       promo_enabled = ?15, published = ?16, updated_at = ?17
-     WHERE id = ?18`
+       promo_enabled = ?15, promo_expires_at = ?16, published = ?17, updated_at = ?18
+     WHERE id = ?19`
   )
     .bind(
       input.name,
@@ -280,6 +293,7 @@ export async function updateProduct(
       input.promoCode,
       input.promoDiscount,
       input.promoEnabled ? 1 : 0,
+      input.promoExpiresAt,
       input.published ? 1 : 0,
       new Date().toISOString(),
       id

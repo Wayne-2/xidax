@@ -5,9 +5,17 @@ export type Promo = {
   discount: number;
   productId: string;
   kind: "prebuild" | "laptop" | "console";
+  expiresAt: string | null;
 };
 
 const CODE_PATTERN = /^[A-Z0-9-]{3,32}$/;
+
+function normalizeExpiry(raw: unknown): { iso: string | null; time: number | null } {
+  if (typeof raw !== "string" || !raw.trim()) return { iso: null, time: null };
+  const parsed = Date.parse(raw);
+  if (!Number.isFinite(parsed)) return { iso: null, time: null };
+  return { iso: new Date(parsed).toISOString(), time: parsed };
+}
 
 /**
  * Looks up an active promo code for a product that is in the cart.
@@ -24,24 +32,30 @@ export async function lookupPromo(
 
   if (!CODE_PATTERN.test(code)) return null;
 
+  const now = Date.now();
+
   // Structured products table (prebuilds).
   const productRows = await env.DB.prepare(
-    `SELECT id, promo_discount FROM products
+    `SELECT id, promo_discount, promo_expires_at FROM products
       WHERE promo_code = ?1 AND promo_enabled = 1 AND published = 1`
   )
     .bind(code)
-    .all<{ id: string; promo_discount: number }>();
+    .all<{ id: string; promo_discount: number; promo_expires_at: string | null }>();
 
   for (const row of productRows.results ?? []) {
+    const expiry = normalizeExpiry(row.promo_expires_at);
+
     if (
       lineIds.includes(`prebuild-${row.id}`) &&
-      Number(row.promo_discount) > 0
+      Number(row.promo_discount) > 0 &&
+      (expiry.time === null || expiry.time > now)
     ) {
       return {
         code,
         discount: Math.min(100, Math.max(0, Number(row.promo_discount))),
         productId: row.id,
         kind: "prebuild",
+        expiresAt: expiry.iso,
       };
     }
   }
@@ -62,18 +76,23 @@ export async function lookupPromo(
           promoCode?: string;
           promoDiscount?: number;
           promoEnabled?: boolean;
+          promoExpiresAt?: string;
         };
+
+        const expiry = normalizeExpiry(data.promoExpiresAt);
 
         if (
           String(data.promoCode ?? "").toUpperCase() === code &&
           data.promoEnabled === true &&
-          Number(data.promoDiscount) > 0
+          Number(data.promoDiscount) > 0 &&
+          (expiry.time === null || expiry.time > now)
         ) {
           return {
             code,
             discount: Math.min(100, Math.max(0, Number(data.promoDiscount))),
             productId: row.id,
             kind,
+            expiresAt: expiry.iso,
           };
         }
       } catch {

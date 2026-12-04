@@ -11,6 +11,7 @@ import { addCollection, Icon } from "@iconify/react";
 import { icons as mdiIcons } from "@iconify-json/mdi";
 import { ArrowIcon, CheckIcon } from "@/components/BuildIcons";
 import ProductGallery from "@/components/ProductGallery";
+import PromoCountdown from "@/components/PromoCountdown";
 import SpecTagIcon from "@/components/SpecTagIcon";
 
 addCollection(mdiIcons);
@@ -78,12 +79,23 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [promoInput, setPromoInput] = useState("");
-  const [appliedPromo, setAppliedPromo] = useState<{ code: string; rate: number } | null>(null);
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; rate: number; expiresAt?: string | null } | null>(null);
   const [promoError, setPromoError] = useState("");
   const [applyingPromo, setApplyingPromo] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [gpuShipSeparately, setGpuShipSeparately] = useState(true);
   const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    if (!appliedPromo?.expiresAt) return;
+    const end = Date.parse(appliedPromo.expiresAt);
+    if (!Number.isFinite(end)) return;
+    const timer = window.setTimeout(
+      () => setAppliedPromo(null),
+      Math.max(0, end - Date.now()) + 1000
+    );
+    return () => window.clearTimeout(timer);
+  }, [appliedPromo]);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,7 +232,11 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
         return;
       }
 
-      setAppliedPromo({ code: result.promo.code, rate: result.promo.discount / 100 });
+      setAppliedPromo({
+        code: result.promo.code,
+        rate: result.promo.discount / 100,
+        expiresAt: result.promo.expiresAt ?? null,
+      });
     } catch (err) {
       setAppliedPromo(null);
       setPromoError(
@@ -246,9 +262,10 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
         quantity: safeQuantity,
         promoCode: appliedPromo?.code ?? cartItem.promoCode ?? null,
         promoDiscount: appliedPromo
-          ? Math.round(cartItem.price * appliedPromo.rate)
+          ? Math.round(appliedPromo.rate * 100)
           : cartItem.promoDiscount,
         promoEnabled: appliedPromo ? true : cartItem.promoEnabled,
+        promoExpiresAt: appliedPromo?.expiresAt ?? cartItem.promoExpiresAt ?? null,
         gpuShipSeparately: kind === "prebuilds" ? gpuShipSeparately : undefined,
       });
       if (!added) {
@@ -429,9 +446,16 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
                 {promoError ? (
                   <p className="mt-2 text-xs text-[#B91C1C]">{promoError}</p>
                 ) : appliedPromo ? (
-                  <p className="mt-2 text-xs font-semibold text-[#15803D]">
-                    Promo {appliedPromo.code} applied — saving {Math.round(appliedPromo.rate * 100)}%.
-                  </p>
+                  <div className="mt-2 text-xs font-semibold text-[#15803D]">
+                    <p>
+                      Promo {appliedPromo.code} applied — saving {Math.round(appliedPromo.rate * 100)}%.
+                    </p>
+                    {appliedPromo.expiresAt && (
+                      <p className="mt-1 text-[#4752C4]">
+                        <PromoCountdown expiresAt={appliedPromo.expiresAt} className="font-semibold" />
+                      </p>
+                    )}
+                  </div>
                 ) : null}
               </form>
 

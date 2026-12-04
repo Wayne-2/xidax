@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckIcon } from "@/components/BuildIcons";
 import { MailIcon, SendIcon } from "@/components/SupportIcons";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ToastProvider";
 import { sendMessage } from "@/lib/api";
 import { ownersEmail } from "@/data/support";
@@ -16,10 +17,10 @@ const baseField =
   "w-full rounded-lg border bg-[#f8fafe] px-3.5 text-sm text-[#2e3338] outline-none transition-colors placeholder:text-[#80848e] focus:border-[#5865F2]";
 
 export default function DirectEmailForm() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+  const [name, setName] = usePersistedState("direct-email.name", "");
+  const [email, setEmail] = usePersistedState("direct-email.email", "");
+  const [subject, setSubject] = usePersistedState("direct-email.subject", "");
+  const [message, setMessage] = usePersistedState("direct-email.message", "");
   const [errors, setErrors] = useState<Errors>({});
   const [sent, setSent] = useState(false);
   const toast = useToast();

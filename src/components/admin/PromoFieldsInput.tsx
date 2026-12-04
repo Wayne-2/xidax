@@ -3,23 +3,40 @@
 import { useState } from "react";
 import { generatePromoCode } from "@/lib/admin-api";
 import { useToast } from "@/components/ToastProvider";
+import PromoCountdown from "@/components/PromoCountdown";
 
 export type PromoFields = {
   promoCode: string | null;
   promoDiscount: number;
   promoEnabled: boolean;
+  promoExpiresAt: string | null;
 };
 
 export const EMPTY_PROMO: PromoFields = {
   promoCode: null,
   promoDiscount: 10,
   promoEnabled: false,
+  promoExpiresAt: null,
 };
 
 const inputClass =
   "h-10 w-full rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]";
 
-/** Admin controls for a product's promo code and percentage discount. */
+function toLocal(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function fromLocal(value: string) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/** Admin controls for a product's promo code, percentage discount and expiry. */
 export default function PromoFieldsInput({
   value,
   onChange,
@@ -100,6 +117,23 @@ export default function PromoFieldsInput({
         <span className="shrink-0 text-xs text-[#80848e]">
           e.g. 10 = 10% off
         </span>
+      </div>
+
+      <div className="mt-3">
+        <label className="block text-xs font-semibold text-[#5c5e66]">
+          Promo ends (leave empty for no timer)
+        </label>
+        <input
+          type="datetime-local"
+          value={toLocal(value.promoExpiresAt)}
+          onChange={(e) => onChange({ ...value, promoExpiresAt: fromLocal(e.target.value) })}
+          className={`${inputClass} mt-1.5`}
+        />
+        {value.promoExpiresAt && (
+          <p className="mt-1.5 text-xs text-[#80848e]">
+            <PromoCountdown expiresAt={value.promoExpiresAt} className="font-semibold text-[#4752C4]" />
+          </p>
+        )}
       </div>
     </div>
   );

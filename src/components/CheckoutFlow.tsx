@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { CheckIcon } from "@/components/BuildIcons";
 import PaymentFailedModal from "@/components/PaymentFailedModal";
+import PromoCountdown from "@/components/PromoCountdown";
 import { useAccount } from "@/components/AccountProvider";
 import { useCart } from "@/components/CartProvider";
 import { useRegion } from "@/components/RegionProvider";
 import { useToast } from "@/components/ToastProvider";
 import { useAsyncAction } from "@/hooks/useAsyncAction";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { AppError } from "@/lib/errors";
 import {
+  checkoutOtpStatus,
   confirmPayment,
   createCheckoutSession,
   fetchWallets,
@@ -36,9 +39,9 @@ import {
   type DeliveryMethod,
   type PaymentMethod,
 } from "@/lib/payments";
+import { resolveImageUrl } from "@/lib/image-url";
 
 const CHECKOUT_SESSION_KEY = "genericpcs.checkout.session";
-const DRAFT_KEY = "genericpcs.checkout.draft";
 
 type Draft = {
   email: string;
@@ -74,23 +77,17 @@ const defaultDraft: Draft = {
   discountCode: "",
 };
 
-function loadDraft(): Draft {
-  if (typeof window === "undefined") return defaultDraft;
+function checkoutSessionKey(uid?: string | null) {
+  return uid ? `${CHECKOUT_SESSION_KEY}.${uid}` : CHECKOUT_SESSION_KEY;
+}
+function rememberCheckoutSession(id: string, uid?: string | null) { try { window.localStorage.setItem(checkoutSessionKey(uid), id); } catch {} }
+function readRememberedCheckoutSession(uid?: string | null) { try { return window.localStorage.getItem(checkoutSessionKey(uid)); } catch { return null; } }
+function clearRememberedCheckoutSession(uid?: string | null) {
   try {
-    const raw = window.localStorage.getItem(DRAFT_KEY);
-    if (!raw) return defaultDraft;
-    return { ...defaultDraft, ...(JSON.parse(raw) as Partial<Draft>) };
-  } catch {
-    return defaultDraft;
-  }
+    window.localStorage.removeItem(checkoutSessionKey(uid));
+    window.localStorage.removeItem(CHECKOUT_SESSION_KEY);
+  } catch {}
 }
-
-function saveDraft(draft: Draft) {
-  try { window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch {}
-}
-function rememberCheckoutSession(id: string) { try { window.localStorage.setItem(CHECKOUT_SESSION_KEY, id); } catch {} }
-function readRememberedCheckoutSession() { try { return window.localStorage.getItem(CHECKOUT_SESSION_KEY); } catch { return null; } }
-function clearRememberedCheckoutSession() { try { window.localStorage.removeItem(CHECKOUT_SESSION_KEY); } catch {} }
 
 function money(value: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
@@ -157,8 +154,8 @@ export default function CheckoutFlow() {
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [otpCooldown, setOtpCooldown] = useState(0);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
-  const [draft, setDraft] = useState<Draft>(defaultDraft);
-  const [draftReady, setDraftReady] = useState(false);
+  const [draft, setDraft, { ready: draftReady }] = usePersistedState<Draft>("checkout.draft", defaultDraft);
+  const draftScopeRef = useRef<string | null | undefined>(undefined);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [session, setSession] = useState<CheckoutSession | null>(null);
   const [restoring, setRestoring] = useState(true);
@@ -175,23 +172,37 @@ export default function CheckoutFlow() {
   const [cardCvv, setCardCvv] = useState("");
   const [cardHolder, setCardHolder] = useState("");
   const [discountInput, setDiscountInput] = useState("");
-  const [appliedDiscount, setAppliedDiscount] = useState<{ code: string; amount: number } | null>(null);
+  const [appliedDiscount, setAppliedDiscount] = useState<{ code: string; amount: number; expiresAt?: string | null } | null>(null);
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(false);
   const [billing, setBilling] = useState({ firstName: "", lastName: "", address: "", apartment: "", city: "", state: "", zipCode: "", country: "" });
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const loaded = loadDraft();
-      setDraft({ ...loaded, country: loaded.country || user?.country || region.country, email: loaded.email || user?.email || "" });
-      setDiscountInput(loaded.discountCode || "");
-      setDraftReady(true);
-      // Always start at Details. OTP is requested on Continue to payment.
-    }, 0);
+    if (!appliedDiscount?.expiresAt) return;
+    const end = Date.parse(appliedDiscount.expiresAt);
+    if (!Number.isFinite(end)) return;
+    const remaining = end - Date.now();
+    if (remaining <= 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- drop expired discount
+      setAppliedDiscount(null);
+      return;
+    }
+    const timer = window.setTimeout(() => setAppliedDiscount(null), remaining + 1000);
     return () => window.clearTimeout(timer);
-  }, [region.country, user?.country, user?.email]);
+  }, [appliedDiscount]);
 
-  useEffect(() => { if (draftReady) saveDraft(draft); }, [draft, draftReady]);
+  useEffect(() => {
+    if (!draftReady) return;
+    const scopeKey = user?.id ?? null;
+    if (draftScopeRef.current === scopeKey) return;
+    draftScopeRef.current = scopeKey;
+    setDraft((current) => ({
+      ...current,
+      country: current.country || user?.country || region.country,
+      email: current.email || user?.email || "",
+    }));
+    setDiscountInput(draft.discountCode || "");
+  }, [draftReady, draft.discountCode, region.country, user?.id, user?.country, user?.email, setDraft]);
 
 
 
@@ -200,11 +211,40 @@ export default function CheckoutFlow() {
   }, [ready, items.length, session, restoring, router]);
 
   useEffect(() => {
-    // Fresh checkout by default; stale remembered sessions should not hijack new checkouts.
-    clearRememberedCheckoutSession();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time mount init
-    setRestoring(false);
-  }, []);
+    // Resume an in-progress checkout (e.g. a wire transfer waiting on admin
+    // bank details). The backend keeps these sessions for their full TTL, so a
+    // returning shopper lands back on the same order instead of creating a new
+    // request. Sessions that are finished or expired are discarded.
+    let cancelled = false;
+    async function restoreSession() {
+      const querySession = new URLSearchParams(window.location.search).get("session");
+      const candidate = querySession?.trim() || readRememberedCheckoutSession(user?.id);
+      if (!candidate) {
+        setRestoring(false);
+        return;
+      }
+      try {
+        const fresh = await getCheckoutSession(candidate);
+        if (cancelled) return;
+        if (!fresh || ["paid", "expired", "failed"].includes(fresh.status)) {
+          clearRememberedCheckoutSession(user?.id);
+          setRestoring(false);
+          return;
+        }
+        rememberCheckoutSession(fresh.id, user?.id);
+        setSession(fresh);
+        setNow(Date.now());
+        setStep(3);
+      } catch {
+        // Fall back to a fresh checkout if the saved session cannot be loaded.
+      } finally {
+        if (!cancelled) setRestoring(false);
+      }
+    }
+    void restoreSession();
+    return () => { cancelled = true; };
+    // Restore once per signed-in account; cart/draft edits must not re-trigger it.
+  }, [user?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -238,11 +278,11 @@ export default function CheckoutFlow() {
         const fresh = await getCheckoutSession(session.id);
         if (cancelled || !fresh) return;
         setSession(fresh);
-        if (fresh.status === "paid") { clearRememberedCheckoutSession(); toast.success("Payment confirmed."); }
+        if (fresh.status === "paid") { clearRememberedCheckoutSession(user?.id); toast.success("Payment confirmed."); }
       } catch {}
     }, 4000);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [session, toast]);
+  }, [session, toast, user?.id]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync selection to cart changes
@@ -264,6 +304,7 @@ export default function CheckoutFlow() {
   const discountFromPromo = promo ? Math.round(subtotalSelected * promo.rate * 100) / 100 : 0;
   const discount = appliedDiscount?.amount ?? discountFromPromo;
   const discountCode = appliedDiscount?.code ?? promo?.code;
+  const discountExpiry = appliedDiscount?.expiresAt ?? promo?.expiresAt ?? null;
   const discountedSubtotal = Math.max(0, Math.round((subtotalSelected - discount) * 100) / 100);
   const shipping = draft.deliveryMethod === "express" ? 18 : 0;
   const tax = Math.round(discountedSubtotal * 0.025 * 100) / 100;
@@ -308,7 +349,7 @@ export default function CheckoutFlow() {
     setOtpSending(true);
     setOtpError("");
     try {
-      await sendCheckoutOtp(email);
+      await sendCheckoutOtp(email, token);
       setOtpDigits(Array(6).fill(""));
       setOtpCooldown(60);
       setOtpStep(true);
@@ -327,10 +368,10 @@ export default function CheckoutFlow() {
     setOtpVerifying(true);
     setOtpError("");
     try {
-      await verifyCheckoutOtp(draft.email.trim().toLowerCase(), otp);
+      await verifyCheckoutOtp(draft.email.trim().toLowerCase(), otp, token);
       setCheckoutOtpVerified(true);
       setOtpStep(false);
-      setStep(1);
+      setStep(2);
       toast.success("Email verified.");
     } catch (e) {
       setOtpError(e instanceof Error ? e.message : "Could not verify code.");
@@ -340,6 +381,21 @@ export default function CheckoutFlow() {
     }
   }
 
+  async function continueToPayment() {
+    if (!validateDetails()) return;
+    if (checkoutOtpVerified) { setStep(2); return; }
+    const email = draft.email.trim().toLowerCase();
+    setOtpSending(true);
+    try {
+      const status = await checkoutOtpStatus(email, token);
+      if (status.verified) { setCheckoutOtpVerified(true); setStep(2); return; }
+    } catch {
+      // If the check fails, fall back to sending a code.
+    }
+    setOtpSending(false);
+    await requestCheckoutOtp();
+  }
+
   async function applyDiscountCode() {
     const code = discountInput.trim().toUpperCase();
     if (!code) { setErrors((c) => ({ ...c, discount: "Enter a discount or gift card code." })); return; }
@@ -347,7 +403,7 @@ export default function CheckoutFlow() {
 
     if (promo && promo.code.toUpperCase() === code) {
       const amount = Math.round(subtotal * promo.rate * 100) / 100;
-      setAppliedDiscount({ code, amount });
+      setAppliedDiscount({ code, amount, expiresAt: promo.expiresAt ?? null });
       setDraft((c) => ({ ...c, discountCode: code }));
       setErrors((c) => { const n = { ...c }; delete n.discount; return n; });
       toast.success("Discount applied.");
@@ -362,7 +418,7 @@ export default function CheckoutFlow() {
         const p = result.promo;
         if (p?.code) {
           const amount = Math.round(subtotal * (p.discount / 100) * 100) / 100;
-          setAppliedDiscount({ code: p.code, amount });
+          setAppliedDiscount({ code: p.code, amount, expiresAt: p.expiresAt ?? null });
           setDraft((c) => ({ ...c, discountCode: p.code }));
           setErrors((c) => { const n = { ...c }; delete n.discount; return n; });
           toast.success("Discount applied.");
@@ -409,7 +465,7 @@ export default function CheckoutFlow() {
     };
     try {
       const created = await createCheckoutSession(payload, token);
-      rememberCheckoutSession(created.id);
+      rememberCheckoutSession(created.id, user?.id);
       setSession(created);
       setNow(Date.now());
       setStep(3);
@@ -477,12 +533,12 @@ export default function CheckoutFlow() {
   }, { silent: true, fallback: "Could not confirm transfer." });
 
   function cancelCheckout() {
-    clearRememberedCheckoutSession();
+    clearRememberedCheckoutSession(user?.id);
     setSession(null);
     setStep(1);
   }
   function changeMethod(next: PaymentMethod) {
-    clearRememberedCheckoutSession();
+    clearRememberedCheckoutSession(user?.id);
     setSession(null);
     setDraft((c) => ({ ...c, paymentMethod: next }));
     setStep(2);
@@ -531,7 +587,12 @@ export default function CheckoutFlow() {
           <Input value={discountInput} onChange={(e) => setDiscountInput(e.target.value)} placeholder="Discount or gift card code" error={errors.discount} className="uppercase" />
           <button type="button" onClick={applyDiscountCode} className="h-11 rounded-xl border border-[#DCE1ED] px-4 text-sm font-semibold text-[#20212B] hover:border-[#5965F5]">Apply</button>
         </div>
-        {appliedDiscount && <p className="mt-2 text-xs text-green-700">Applied {appliedDiscount.code}</p>}
+        {discountCode && <p className="mt-2 text-xs text-green-700">Applied {discountCode}</p>}
+        {discountExpiry && (
+          <p className="mt-1 text-xs text-[#4752C4]">
+            <PromoCountdown expiresAt={discountExpiry} className="font-semibold" />
+          </p>
+        )}
         <p className="mt-3 text-base text-[#5c5e66]">Generic Pc&apos;s come with a keyboard and a mouse</p>
         <p className="mt-1 text-base text-[#5c5e66]">Free shipping: Est. Delivery in 3-5 business days</p>
       </div>
@@ -612,7 +673,7 @@ export default function CheckoutFlow() {
 
         <div className="flex items-center justify-between">
           <Link href="/cart" className="text-sm font-medium text-[#5965F5] hover:underline">← Return to cart</Link>
-          <button type="button" disabled={otpSending} onClick={() => { if (!validateDetails()) return; if (checkoutOtpVerified) { setStep(2); return; } void requestCheckoutOtp(); }} className="rounded-xl bg-[#5965F5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60">{otpSending ? "Sending code..." : "Continue to payment"}</button>
+          <button type="button" disabled={otpSending} onClick={() => void continueToPayment()} className="rounded-xl bg-[#5965F5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60">{otpSending ? "Sending code..." : "Continue to payment"}</button>
         </div>
       </div>
       {summary}
@@ -768,7 +829,10 @@ export default function CheckoutFlow() {
                 {session.method === "wire" && (wirePending ? "Bank details depend on your country, so we’re fetching the right account for your location." : "Send the total from your bank using the details below.")}
               </p>
             </div>
-            <button type="button" onClick={() => setStep(2)} className="text-sm font-medium text-[#5965F5] hover:underline">Change method</button>
+            <div className="flex flex-col items-end gap-1">
+              <button type="button" onClick={() => setStep(2)} className="text-sm font-medium text-[#5965F5] hover:underline">Change method</button>
+              <button type="button" onClick={cancelCheckout} className="text-xs font-medium text-[#737D94] hover:text-[#5965F5] hover:underline">Start a new checkout</button>
+            </div>
           </div>
 
           {session.method === "card" && session.status !== "paid" && (
@@ -829,7 +893,7 @@ export default function CheckoutFlow() {
                 <div className="grid gap-5 sm:grid-cols-[160px_minmax(0,1fr)]">
                   <div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-xl bg-white border border-[#DCE1ED] p-2">
                     {session.instructions.method === "crypto" && session.instructions.qrCodeUrl ? (
-                      <img src={session.instructions.qrCodeUrl} alt={`${session.instructions.currency} payment QR code`} className="h-full w-full object-contain" />
+                      <img src={resolveImageUrl(session.instructions.qrCodeUrl)} alt={`${session.instructions.currency} payment QR code`} className="h-full w-full object-contain" />
                     ) : (
                       <span className="px-2 text-center text-xs text-[#737D94]">QR code unavailable</span>
                     )}

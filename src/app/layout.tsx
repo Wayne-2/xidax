@@ -4,6 +4,8 @@ import { AccountProvider } from "@/components/AccountProvider";
 import { CartProvider } from "@/components/CartProvider";
 import { ChatProvider } from "@/components/ChatProvider";
 import ChatLauncher from "@/components/ChatLauncher";
+import { ConsentProvider } from "@/components/ConsentProvider";
+import CookieConsent from "@/components/CookieConsent";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import OfflineBanner from "@/components/OfflineBanner";
 import { RegionProvider } from "@/components/RegionProvider";
@@ -35,21 +37,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ScrollEffects />
         <SiteBackground />
         <ErrorBoundary>
-          <ToastProvider>
-            <AccountProvider>
-              <RegionProvider>
-                <SiteConfigProvider>
-                  <CartProvider>
-                    <ChatProvider>
-                      <OfflineBanner />
-                      {children}
-                      <ChatLauncher />
-                    </ChatProvider>
-                  </CartProvider>
-                </SiteConfigProvider>
-              </RegionProvider>
-            </AccountProvider>
-          </ToastProvider>
+          <ConsentProvider>
+            <ToastProvider>
+              <AccountProvider>
+                <RegionProvider>
+                  <SiteConfigProvider>
+                    <CartProvider>
+                      <ChatProvider>
+                        <OfflineBanner />
+                        {children}
+                        <ChatLauncher />
+                        <CookieConsent />
+                      </ChatProvider>
+                    </CartProvider>
+                  </SiteConfigProvider>
+                </RegionProvider>
+              </AccountProvider>
+            </ToastProvider>
+          </ConsentProvider>
         </ErrorBoundary>
       </body>
     </html>

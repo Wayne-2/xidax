@@ -181,7 +181,7 @@ export async function updateWallet(
     network: input.network ?? existing.network,
     currency: input.currency ?? existing.currency,
     address: input.address ?? existing.address,
-    qrCodeUrl: input.qrCodeUrl ?? existing.qrCodeUrl,
+    qrCodeUrl: input.qrCodeUrl === undefined ? existing.qrCodeUrl : input.qrCodeUrl,
     active: input.active ?? existing.active,
   });
   if (!validated.ok) return { ok: false, error: validated.error };
