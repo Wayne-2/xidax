@@ -549,7 +549,11 @@ export default function CheckoutFlow() {
   function changeMethod(next: PaymentMethod) {
     clearRememberedCheckoutSession(user?.id);
     setSession(null);
-    setDraft((c) => ({ ...c, paymentMethod: next }));
+    setDraft({
+      ...defaultDraft,
+      paymentMethod: next,
+      discountCode: "",
+    });
     setStep(2);
   }
 
@@ -1085,7 +1089,7 @@ export default function CheckoutFlow() {
             setPaidToastId(null);
             clearCartRemote(token)
               .then(() => {
-                setItems([]);
+                clear();
                 setSelectedItemIds([]);
                 router.replace("/");
               })
