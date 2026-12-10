@@ -242,6 +242,23 @@ export function deleteAdminBankAccount(id: string) {
   );
 }
 
+/* ---------------- Default wire transfer details ---------------- */
+
+export type DefaultWireDetails = Omit<WireDetails, "reference">;
+
+export function fetchDefaultWireDetails() {
+  return adminFetch<{ wireDetails: DefaultWireDetails | null }>(
+    "/api/admin/default-wire-details"
+  );
+}
+
+export function saveDefaultWireDetails(wireDetails: DefaultWireDetails | null) {
+  return adminFetch<{ wireDetails: DefaultWireDetails | null }>(
+    "/api/admin/default-wire-details",
+    { method: "PUT", body: JSON.stringify({ wireDetails }) }
+  );
+}
+
 export function fetchAdminConfig() {
   return adminFetch<{ supportEmail: string }>("/api/admin/config");
 }

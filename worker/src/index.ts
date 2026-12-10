@@ -44,7 +44,12 @@ import {
   updateBankAccount,
 } from "./admin-bank-accounts";
 import { corsHeaders, isOriginAllowed } from "./cors";
-import { getSupportEmail, setSupportEmail } from "./admin-config";
+import {
+  getDefaultWireDetails,
+  getSupportEmail,
+  setDefaultWireDetails,
+  setSupportEmail,
+} from "./admin-config";
 import { runConfigCheck } from "./config-check";
 import { parseFirebaseConfig } from "./auth";
 import { adminGuard } from "./admin-auth";
@@ -1212,6 +1217,35 @@ const worker = {
           }
 
           return jsonWithCors({ ok: true }, request, env);
+        }
+
+        /* ---- Default wire transfer details (fallback) ---- */
+
+        if (
+          request.method === "GET" &&
+          path === "/api/admin/default-wire-details"
+        ) {
+          const wireDetails = await getDefaultWireDetails(env);
+          return jsonWithCors({ wireDetails }, request, env);
+        }
+
+        if (
+          request.method === "PUT" &&
+          path === "/api/admin/default-wire-details"
+        ) {
+          const body = await readJson(request);
+
+          if (!body) {
+            return jsonWithCors({ error: "Invalid request." }, request, env, 400);
+          }
+
+          const result = await setDefaultWireDetails(env, body.wireDetails ?? null);
+
+          if (!result.ok) {
+            return jsonWithCors({ error: result.error }, request, env, 400);
+          }
+
+          return jsonWithCors({ wireDetails: result.value }, request, env);
         }
 
         /* ---- Users ---- */
