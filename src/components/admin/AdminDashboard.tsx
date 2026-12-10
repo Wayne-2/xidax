@@ -211,39 +211,37 @@ export default function AdminDashboard({
 
         <main className="min-w-0 flex-1 p-5 sm:p-8">
           {/* Mobile navigation — the sidebar is hidden on small screens. */}
-          <div className="mb-6 md:hidden">
-            <div className="flex items-center justify-between">
-              <Link href="/" className="text-lg font-extrabold tracking-tight">
-                Generic<span className="text-[#5865F2]">PCs</span>
-              </Link>
+          <div className="mt-2 flex items-center justify-between">
+            <Link href="/" className="text-lg font-extrabold tracking-tight">
+              Generic<span className="text-[#5865F2]">PCs</span>
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                await adminSignOut();
+                router.replace("/admin/login");
+              }}
+              className="text-sm font-semibold text-[#5c5e66]"
+            >
+              Sign out
+            </button>
+          </div>
+          <div className="mt-2 flex items-center gap-2 overflow-x-auto">
+            {TABS.map((item) => (
               <button
+                key={item.id}
                 type="button"
-                onClick={async () => {
-                  await adminSignOut();
-                  router.replace("/admin/login");
-                }}
-                className="text-sm font-semibold text-[#5c5e66]"
+                onClick={() => setTab(item.id)}
+                aria-current={tab === item.id ? "page" : undefined}
+                className={`rounded-md border border-[#d2dbe8] bg-white px-3 py-1.5 text-xs font-medium transition-colors ${
+                  tab === item.id
+                    ? "border-[#5865F2] bg-[#5865F2] text-white"
+                    : "text-[#5c5e66]"
+                }`}
               >
-                Sign out
+                {item.label}
               </button>
-            </div>
-            <div className="mt-2 flex gap-2 overflow-x-auto px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {TABS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  aria-current={tab === item.id ? "page" : undefined}
-                  className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    tab === item.id
-                      ? "border-[#5865F2] bg-[#5865F2] text-white"
-                      : "border-[#d2dbe8] bg-white text-[#5c5e66]"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
 
           {tab === "orders" && <AdminOrders />}

@@ -387,7 +387,7 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
         </div>
       </form>
 
-      <div className="mt-8 overflow-hidden rounded-2xl border border-[#dce3ee] bg-white shadow-card">
+      <div className="mt-8 overflow-x-auto rounded-2xl border border-[#dce3ee] bg-white shadow-card">
         {loading ? (
           <div className="p-10 text-center text-sm text-[#5c5e66]">Loading…</div>
         ) : items.length === 0 ? (
