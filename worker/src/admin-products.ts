@@ -92,19 +92,19 @@ function rowToProduct(row: Row): Product {
   };
 }
 
-/** Public: published products only, in creation order. */
+/** Public: published products only, random order. */
 export async function listPublishedProducts(env: Env): Promise<Product[]> {
   const rows = await env.DB.prepare(
-    `SELECT * FROM products WHERE published = 1 ORDER BY created_at ASC`
+    `SELECT * FROM products WHERE published = 1 ORDER BY RANDOM()`
   ).all<Row>();
 
   return (rows.results ?? []).map(rowToProduct);
 }
 
-/** Admin: all products including drafts. */
+/** Admin: all products including drafts, random order. */
 export async function listAllProducts(env: Env): Promise<Product[]> {
   const rows = await env.DB.prepare(
-    `SELECT * FROM products ORDER BY created_at ASC`
+    `SELECT * FROM products ORDER BY RANDOM()`
   ).all<Row>();
 
   return (rows.results ?? []).map(rowToProduct);

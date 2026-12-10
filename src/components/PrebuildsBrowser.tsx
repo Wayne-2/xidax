@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import PrebuildCard from "@/components/PrebuildCard";
 import { ChevronRightIcon } from "@/components/ConsoleIcons";
@@ -441,6 +441,10 @@ export default function PrebuildsBrowser({
     setPrevFilterKey(filterKey);
     setPage(1);
   }
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [page]);
 
   const chips: { key: string; label: string; onRemove: () => void }[] = [];
 

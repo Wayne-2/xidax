@@ -41,7 +41,7 @@ export async function listCatalogItems(
   const where = publishedOnly ? "WHERE published = 1" : "";
 
   const rows = await env.DB.prepare(
-    `SELECT id, data, published, created_at, updated_at FROM ${table} ${where} ORDER BY created_at ASC`
+    `SELECT id, data, published, created_at, updated_at FROM ${table} ${where} ORDER BY RANDOM()`
   ).all<Row>();
 
   return (rows.results ?? []).map(rowToItem);
