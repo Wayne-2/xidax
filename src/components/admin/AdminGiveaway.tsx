@@ -294,7 +294,7 @@ export default function AdminGiveaway() {
             <input type="file" accept="image/*" multiple onChange={handlePrizeImages} disabled={uploading || savingPrize || loading} className="block w-full text-sm text-[#5c5e66] file:mr-3 file:rounded-lg file:border-0 file:bg-[#5865F2]/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-[#5865F2]" />
           </label>
           {prizeImages.length > 0 && (
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {prizeImages.map((src, idx) => (
                 <div key={`${src}-${idx}`} className="relative overflow-hidden rounded-xl border border-[#dce3ee] bg-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

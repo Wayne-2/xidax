@@ -22,7 +22,7 @@ export default function AdminPromos() {
 
   return (
     <section className="rounded-2xl border border-[#dce3ee] bg-white p-5 shadow-card sm:p-7">
-      <div className="flex items-center justify-between gap-4"><div><h2 className="text-xl font-bold text-[#2e3338]">Promo codes</h2><p className="mt-1 text-sm text-[#5c5e66]">General promo codes for any user. Set discount and time limit; applies to purchases during the active window.</p></div><button onClick={()=>void load()} className="h-10 rounded-xl border border-[#d2dbe8] px-4 text-sm font-semibold text-[#5c5e66]">Refresh</button></div>
+      <div className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0"><h2 className="text-xl font-bold text-[#2e3338]">Promo codes</h2><p className="mt-1 text-sm text-[#5c5e66]">General promo codes for any user. Set discount and time limit; applies to purchases during the active window.</p></div><button onClick={()=>void load()} className="h-10 shrink-0 rounded-xl border border-[#d2dbe8] px-4 text-sm font-semibold text-[#5c5e66]">Refresh</button></div>
 
       <div className="mt-6 rounded-2xl border border-[#dce3ee] bg-[#f8fafe] p-4">
         <h3 className="text-sm font-bold text-[#2e3338]">Create promo code</h3>

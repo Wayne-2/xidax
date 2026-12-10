@@ -25,16 +25,16 @@ export default function PaymentSuccessModal({
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/30">
-      <div className="bg-white rounded-2xl p-8 w-full max-w-md mx-4">
-        <h2 className="text-xl font-semibold mb-4">Payment received!</h2>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30">
+      <div role="dialog" aria-modal="true" aria-labelledby="payment-success-title" className="bg-white rounded-2xl p-6 sm:p-8 w-full max-w-md mx-4">
+        <h2 id="payment-success-title" className="text-xl font-semibold mb-4">Payment received!</h2>
         <p>Your order <strong>{reference}</strong> has been paid.</p>
         <p className="mt-2">A receipt has been sent to <a href={`mailto:${email}`}>{email}</a>.</p>
 
-        <div className="mt-6 flex gap-2">
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           <button
             onClick={() => navigator.clipboard.writeText(reference)}
-            className="rounded-xl bg-[#5965F5] px-4 py-2 text-sm font-semibold text-white">
+            className="w-full rounded-xl bg-[#5965F5] px-4 py-2.5 text-sm font-semibold text-white sm:w-auto">
             Copy reference
           </button>
           <button
@@ -42,7 +42,7 @@ export default function PaymentSuccessModal({
               setShow(false);
               onClose();
             }}
-            className="rounded-xl border border-[#DCE1ED] px-4 py-2 text-sm text-[#20212B]">
+            className="w-full rounded-xl border border-[#DCE1ED] px-4 py-2.5 text-sm text-[#20212B] sm:w-auto">
             Close
           </button>
         </div>

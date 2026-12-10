@@ -277,7 +277,35 @@ export default function AdminOrders() {
             <p className="mt-1 text-sm text-[#5c5e66]">Try adjusting the filters or search.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <ul className="divide-y divide-[#eef1f6] md:hidden">
+              {orders.map((order) => (
+                <li key={order.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{order.reference}</p>
+                      <p className="truncate text-sm text-[#5c5e66]">{order.name}</p>
+                      <p className="truncate text-xs text-[#80848e]">{order.email}</p>
+                    </div>
+                    <span className={`inline-flex shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_STYLES[order.status] ?? "bg-slate-500/10 text-slate-600 border-slate-500/30"}`}>
+                      {prettyStatus(order.status)}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-base font-bold">{money(order.total, order.currency)}</p>
+                      <p className="text-xs text-[#80848e]">
+                        {new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+                      </p>
+                    </div>
+                    <button type="button" onClick={() => openOrder(order)} className="rounded-lg border border-[#d2dbe8] px-4 py-2 text-sm font-semibold text-[#5865F2] hover:border-[#5865F2]/50">
+                      View
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#e4e9f0] bg-[#f8fafe] text-[11px] uppercase tracking-wide text-[#80848e]">
@@ -315,7 +343,8 @@ export default function AdminOrders() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -451,7 +480,7 @@ export default function AdminOrders() {
 
               {selected.method === "wire" && (
                 <div className="rounded-xl border border-[#e4e9f0] bg-[#f8fafe] p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-[#80848e]">
                       {selected.wireDetails ? "Bank details on file" : "Send bank details"}
                     </p>

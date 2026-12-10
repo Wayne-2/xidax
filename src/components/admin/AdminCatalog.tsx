@@ -239,7 +239,7 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
             Create and publish {isLaptop ? "laptop" : "console"} products. Published items appear on the storefront.
           </p>
         </div>
-        <button type="button" onClick={startCreate} className="inline-flex h-10 items-center rounded-xl bg-[#5865F2] px-4 text-sm font-semibold text-white hover:bg-[#4752C4]">
+        <button type="button" onClick={startCreate} className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#5865F2] px-4 text-sm font-semibold text-white hover:bg-[#4752C4] sm:w-auto">
           + New {isLaptop ? "laptop" : "console"}
         </button>
       </div>
@@ -387,12 +387,33 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
         </div>
       </form>
 
-      <div className="mt-8 overflow-x-auto rounded-2xl border border-[#dce3ee] bg-white shadow-card">
+      <div className="mt-8 rounded-2xl border border-[#dce3ee] bg-white shadow-card">
         {loading ? (
           <div className="p-10 text-center text-sm text-[#5c5e66]">Loading…</div>
         ) : items.length === 0 ? (
           <div className="p-10 text-center text-sm text-[#5c5e66]">No items yet. Create one above.</div>
         ) : (
+          <>
+          <ul className="divide-y divide-[#eef1f6] md:hidden">
+            {items.map((item) => (
+              <li key={item.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold">{String(item.data.name ?? item.id)}</p>
+                  <span className="shrink-0 font-semibold">${Number(item.data.price ?? 0)}</span>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <button type="button" onClick={() => handlePublish(item)} className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${item.published ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : "border-slate-500/30 bg-slate-500/10 text-slate-600"}`}>
+                    {item.published ? "Published" : "Draft"}
+                  </button>
+                  <div className="flex gap-3">
+                    <button type="button" onClick={() => startEdit(item)} className="text-sm font-semibold text-[#5865F2]">Edit</button>
+                    <button type="button" onClick={() => handleDelete(item)} className="text-sm font-semibold text-red-600">Delete</button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#e4e9f0] bg-[#f8fafe] text-[11px] uppercase tracking-wide text-[#80848e]">
@@ -420,6 +441,8 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
               ))}
             </tbody>
           </table>
+          </div>
+          </>
         )}
       </div>
     </div>

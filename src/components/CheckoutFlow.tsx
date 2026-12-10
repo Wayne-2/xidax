@@ -108,20 +108,23 @@ function StepIcon({ state, index }: { state: "active" | "done" | "idle"; index: 
 function Progress({ step }: { step: 1 | 2 | 3 }) {
   const steps = ["Details", "Payment", "Instructions"] as const;
   return (
-    <div className="flex items-center justify-center gap-3 py-6">
-      {steps.map((label, i) => {
-        const index = (i + 1) as 1 | 2 | 3;
-        const state = step > index ? "done" : step === index ? "active" : "idle";
-        return (
-          <Fragment key={label}>
-            <div className="flex items-center gap-2">
-              <StepIcon state={state} index={index} />
-              <span className={`text-sm font-medium ${state === "idle" ? "text-[#737D94]" : "text-[#20212B]"}`}>{label}</span>
-            </div>
-            {i < 2 && <div className={`h-px w-10 sm:w-20 ${step > index ? "bg-[#5965F5]" : "bg-[#DCE1ED]"}`} />}
-          </Fragment>
-        );
-      })}
+    <div className="py-6">
+      <div className="flex items-center justify-center gap-2 sm:gap-3">
+        {steps.map((label, i) => {
+          const index = (i + 1) as 1 | 2 | 3;
+          const state = step > index ? "done" : step === index ? "active" : "idle";
+          return (
+            <Fragment key={label}>
+              <div className="flex items-center gap-2">
+                <StepIcon state={state} index={index} />
+                <span className={`hidden text-sm font-medium sm:inline ${state === "idle" ? "text-[#737D94]" : "text-[#20212B]"}`}>{label}</span>
+              </div>
+              {i < 2 && <div className={`h-px w-6 sm:w-20 ${step > index ? "bg-[#5965F5]" : "bg-[#DCE1ED]"}`} />}
+            </Fragment>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-center text-sm font-medium text-[#20212B] sm:hidden">{steps[step - 1]}</p>
     </div>
   );
 }
@@ -588,7 +591,7 @@ export default function CheckoutFlow() {
                 <p className="truncate text-xs text-[#737D94]">{item.meta}</p>
                 <p className="mt-1 text-xs text-[#737D94]">Qty {item.quantity}</p>
               </div>
-              <p className="text-sm font-medium text-[#20212B]">{money(item.price * item.quantity)}</p>
+              <p className="shrink-0 whitespace-nowrap text-sm font-medium text-[#20212B]">{money(item.price * item.quantity)}</p>
             </label>
           );
         })}
@@ -628,13 +631,13 @@ export default function CheckoutFlow() {
   const detailsStep = (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-6">
-        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Items to check out</h2>
           <p className="mt-1 text-sm text-[#737D94]">Select which cart items to include in this checkout.</p>
           {errors.items && <p className="mt-2 text-sm text-red-600">{errors.items}</p>}
         </section>
 
-        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Contact</h2>
           <p className="mt-1 text-sm text-[#737D94]">We&apos;ll send your receipt and shipping updates here.</p>
           <div className="mt-5 space-y-4">
@@ -646,7 +649,7 @@ export default function CheckoutFlow() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Shipping address</h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <Field label="First name"><Input value={draft.firstName} onChange={(e) => setField("firstName", e.target.value)} error={errors.firstName} autoComplete="given-name" /></Field>
@@ -661,7 +664,7 @@ export default function CheckoutFlow() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Delivery method</h2>
           <div className="mt-5 space-y-3">
             {(["standard", "express"] as const).map((method) => {
@@ -684,9 +687,9 @@ export default function CheckoutFlow() {
           </div>
         </section>
 
-        <div className="flex items-center justify-between">
-          <Link href="/cart" className="text-sm font-medium text-[#5965F5] hover:underline">← Return to cart</Link>
-          <button type="button" disabled={otpSending} onClick={() => void continueToPayment()} className="rounded-xl bg-[#5965F5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60">{otpSending ? "Sending code..." : "Continue to payment"}</button>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Link href="/cart" className="text-center text-sm font-medium text-[#5965F5] hover:underline sm:text-left">← Return to cart</Link>
+          <button type="button" disabled={otpSending} onClick={() => void continueToPayment()} className="w-full rounded-xl bg-[#5965F5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60 sm:w-auto">{otpSending ? "Sending code..." : "Continue to payment"}</button>
         </div>
       </div>
       {summary}
@@ -696,7 +699,7 @@ export default function CheckoutFlow() {
   const otpVerificationStep = (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-6">
-        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Verify your email</h2>
           <p className="mt-1 text-sm text-[#737D94]">We sent a 6-digit code to <span className="font-medium text-[#20212B]">{draft.email || "your email"}</span>. Verify it to continue to payment.</p>
           {!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim()) && (
@@ -758,8 +761,8 @@ export default function CheckoutFlow() {
             <button type="button" disabled={otpCooldown > 0 || otpSending} onClick={() => void requestCheckoutOtp()} className="font-medium text-[#5965F5] disabled:opacity-50">{otpCooldown > 0 ? `Resend in ${otpCooldown}s` : otpSending ? "Sending..." : "Resend code"}</button>
           </div>
         </section>
-        <div className="flex items-center justify-end">
-          <button type="button" disabled={otpVerifying || otpDigits.join("").length !== 6 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())} onClick={() => void verifyCheckoutOtpCode()} className="rounded-xl bg-[#5965F5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60">{otpVerifying ? "Verifying..." : "Verify email"}</button>
+        <div className="flex sm:justify-end">
+          <button type="button" disabled={otpVerifying || otpDigits.join("").length !== 6 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())} onClick={() => void verifyCheckoutOtpCode()} className="w-full rounded-xl bg-[#5965F5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60 sm:w-auto">{otpVerifying ? "Verifying..." : "Verify email"}</button>
         </div>
       </div>
       {summary}
@@ -769,7 +772,7 @@ export default function CheckoutFlow() {
   const paymentStep = (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-6">
-        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Contact &amp; shipping</h2>
           <dl className="mt-5 divide-y divide-[#DCE1ED] text-sm">
             <div className="flex items-start justify-between gap-4 py-3"><dt className="w-24 text-[#737D94]">Contact</dt><dd className="flex-1 text-[#20212B]">{draft.email}</dd><button type="button" onClick={() => setStep(1)} className="text-[#5965F5] hover:underline">Change</button></div>
@@ -778,7 +781,7 @@ export default function CheckoutFlow() {
           </dl>
         </section>
 
-        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Payment method</h2>
           <p className="mt-1 text-sm text-[#737D94]">Choose how you&apos;d like to pay. All transactions are secure and encrypted.</p>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -803,9 +806,9 @@ export default function CheckoutFlow() {
           {(errors.form || paymentError) && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{errors.form || paymentError}</p>}
         </section>
 
-        <div className="flex items-center justify-between">
-          <button type="button" onClick={() => setStep(1)} className="text-sm font-medium text-[#5965F5] hover:underline">← Return to details</button>
-          <button type="button" disabled={startingPayment} onClick={() => { if (!draft.paymentMethod) { setErrors({ form: "Select a payment method." }); return; } void startPayment(); }} className="rounded-xl bg-[#5965F5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60">{startingPayment ? "Preparing..." : "Continue"}</button>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <button type="button" onClick={() => setStep(1)} className="text-center text-sm font-medium text-[#5965F5] hover:underline sm:text-left">← Return to details</button>
+          <button type="button" disabled={startingPayment} onClick={() => { if (!draft.paymentMethod) { setErrors({ form: "Select a payment method." }); return; } void startPayment(); }} className="w-full rounded-xl bg-[#5965F5] px-6 py-3 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60 sm:w-auto">{startingPayment ? "Preparing..." : "Continue"}</button>
         </div>
       </div>
       {summary}
@@ -813,12 +816,12 @@ export default function CheckoutFlow() {
   );
 
   const contactShippingCard = (
-    <section className="rounded-2xl border border-[#DCE1ED] bg-white p-6 shadow-sm">
+    <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
       <h2 className="text-2xl font-semibold text-[#20212B]">Contact &amp; shipping</h2>
       <dl className="mt-6 divide-y divide-[#DCE1ED] text-sm">
-        <div className="flex items-start justify-between gap-4 py-4"><dt className="w-28 text-[#737D94]">Contact</dt><dd className="flex-1 font-medium text-[#20212B]">{draft.email}</dd><button type="button" onClick={() => setStep(1)} className="font-medium text-[#5965F5] hover:underline">Change</button></div>
-        <div className="flex items-start justify-between gap-4 py-4"><dt className="w-28 text-[#737D94]">Ship to</dt><dd className="flex-1 font-medium text-[#20212B]">{formatCheckoutAddress({ ...draft, zipCode: draft.zipCode, marketingOptIn: draft.marketingOptIn, deliveryMethod: draft.deliveryMethod })}</dd><button type="button" onClick={() => setStep(1)} className="font-medium text-[#5965F5] hover:underline">Change</button></div>
-        <div className="flex items-start justify-between gap-4 py-4"><dt className="w-28 text-[#737D94]">Method</dt><dd className="flex-1 font-medium text-[#20212B]">{DELIVERY_OPTIONS[draft.deliveryMethod].label} · {DELIVERY_OPTIONS[draft.deliveryMethod].price === 0 ? "Free" : money(DELIVERY_OPTIONS[draft.deliveryMethod].price)}</dd><button type="button" onClick={() => setStep(1)} className="font-medium text-[#5965F5] hover:underline">Change</button></div>
+        <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4"><dt className="text-[#737D94] sm:w-28">Contact</dt><dd className="min-w-0 flex-1 font-medium text-[#20212B]">{draft.email}</dd><button type="button" onClick={() => setStep(1)} className="self-start font-medium text-[#5965F5] hover:underline sm:self-auto">Change</button></div>
+        <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4"><dt className="text-[#737D94] sm:w-28">Ship to</dt><dd className="min-w-0 flex-1 font-medium text-[#20212B]">{formatCheckoutAddress({ ...draft, zipCode: draft.zipCode, marketingOptIn: draft.marketingOptIn, deliveryMethod: draft.deliveryMethod })}</dd><button type="button" onClick={() => setStep(1)} className="self-start font-medium text-[#5965F5] hover:underline sm:self-auto">Change</button></div>
+        <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4"><dt className="text-[#737D94] sm:w-28">Method</dt><dd className="min-w-0 flex-1 font-medium text-[#20212B]">{DELIVERY_OPTIONS[draft.deliveryMethod].label} · {DELIVERY_OPTIONS[draft.deliveryMethod].price === 0 ? "Free" : money(DELIVERY_OPTIONS[draft.deliveryMethod].price)}</dd><button type="button" onClick={() => setStep(1)} className="self-start font-medium text-[#5965F5] hover:underline sm:self-auto">Change</button></div>
       </dl>
     </section>
   );
@@ -830,9 +833,9 @@ export default function CheckoutFlow() {
       <div className="space-y-6">
         {contactShippingCard}
 
-        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-6 shadow-sm">
-          <div className="flex items-start justify-between gap-4">
-            <div>
+        <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="min-w-0">
               <h2 className="text-2xl font-semibold text-[#20212B]">
                 {session.method === "card" ? "Pay by card" : session.method === "crypto" ? "Pay with crypto" : wirePending ? "Getting your wire transfer details" : "Pay by wire transfer"}
               </h2>
@@ -842,7 +845,7 @@ export default function CheckoutFlow() {
                 {session.method === "wire" && (wirePending ? "Bank details depend on your country, so we’re fetching the right account for your location." : "Send the total from your bank using the details below.")}
               </p>
             </div>
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-row items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
               <button type="button" onClick={() => setStep(2)} className="text-sm font-medium text-[#5965F5] hover:underline">Change method</button>
               <button type="button" onClick={cancelCheckout} className="text-xs font-medium text-[#737D94] hover:text-[#5965F5] hover:underline">Start a new checkout</button>
             </div>
@@ -913,7 +916,7 @@ export default function CheckoutFlow() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm text-[#737D94]">Send exactly</p>
-                    <div className="mt-1 flex items-center gap-2"><p className="text-3xl font-semibold text-[#20212B]">{session.instructions.amount} {session.instructions.currency}</p><button type="button" onClick={() => { void navigator.clipboard.writeText(session.instructions.amount); toast.success("Amount copied."); }} className="text-[#5965F5]">⧉</button></div>
+                    <div className="mt-1 flex items-center gap-2"><p className="min-w-0 break-all text-3xl font-semibold text-[#20212B]">{session.instructions.amount} {session.instructions.currency}</p><button type="button" onClick={() => { void navigator.clipboard.writeText(session.instructions.amount); toast.success("Amount copied."); }} className="shrink-0 text-[#5965F5]">⧉</button></div>
                     <p className="mt-2 text-sm text-[#737D94]">≈ {money(session.total)} · 1 {session.instructions.currency} = ${ (session.total / Number(session.instructions.amount || 1)).toFixed(2) }</p>
                     <p className="mt-5 text-sm text-[#737D94]">To this wallet address</p>
                     <div className="mt-2 flex items-center gap-2 rounded-xl border border-[#DCE1ED] bg-white px-3 py-2.5">
@@ -968,7 +971,7 @@ export default function CheckoutFlow() {
             <div className="mt-6 space-y-5">
               <div className="rounded-xl border border-[#F1D48A] bg-[#FFF8E7] p-4">
                 <p className="flex items-center gap-2 text-sm font-semibold text-[#6B4E00]"><span>ⓘ</span> Payment reference — required</p>
-                <div className="mt-2 flex items-center gap-2"><p className="text-3xl font-semibold text-[#20212B]">{session.reference}</p><button type="button" onClick={() => { void navigator.clipboard.writeText(session.reference); toast.success("Reference copied."); }} className="text-sm font-medium text-[#5965F5]">Copy</button></div>
+                <div className="mt-2 flex items-center gap-2"><p className="min-w-0 break-all text-3xl font-semibold text-[#20212B]">{session.reference}</p><button type="button" onClick={() => { void navigator.clipboard.writeText(session.reference); toast.success("Reference copied."); }} className="shrink-0 text-sm font-medium text-[#5965F5]">Copy</button></div>
                 <p className="mt-2 text-sm text-[#6B4E00]">Add this reference to your transfer so we can match it to your order. Transfers without it can take several extra days to process.</p>
               </div>
               <p className="text-sm text-[#737D94]">Send the total from your bank to the account below. We’ll hold your items for 5 business days and ship as soon as the funds arrive.</p>
@@ -982,9 +985,9 @@ export default function CheckoutFlow() {
                     ["SWIFT / BIC", session.instructions.wireDetails.swift],
                     ["Amount", `USD ${session.instructions.amount}`],
                   ].filter(([, v]) => v).map(([k, v]) => (
-                    <div key={String(k)} className="flex items-center justify-between gap-4 py-3 text-sm">
+                    <div key={String(k)} className="py-3 text-sm sm:flex sm:items-center sm:justify-between sm:gap-4">
                       <dt className="text-[#737D94]">{k}</dt>
-                      <div className="flex items-center gap-3"><dd className="font-medium text-[#20212B]">{v}</dd><button type="button" onClick={() => { void navigator.clipboard.writeText(String(v)); toast.success("Copied."); }} className="text-[#5965F5]">Copy</button></div>
+                      <div className="mt-1 flex min-w-0 items-center gap-3 sm:mt-0"><dd className="min-w-0 break-all font-medium text-[#20212B]">{v}</dd><button type="button" onClick={() => { void navigator.clipboard.writeText(String(v)); toast.success("Copied."); }} className="shrink-0 text-[#5965F5]">Copy</button></div>
                     </div>
                   ))}
                 </dl>
@@ -1023,7 +1026,7 @@ export default function CheckoutFlow() {
         </section>
 
         {wirePending && (
-          <section className="rounded-2xl border border-[#AAB4FF] bg-white p-6 shadow-sm">
+          <section className="rounded-2xl border border-[#AAB4FF] bg-white p-4 shadow-sm sm:p-6">
             <div className="flex items-start gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#EEF0FF] text-[#5965F5]">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v18M8 7h6a3 3 0 0 1 0 6H8h7a3 3 0 0 1 0 6H8"/></svg>
@@ -1042,12 +1045,12 @@ export default function CheckoutFlow() {
           </section>
         )}
 
-        <div className="flex items-center justify-between gap-4">
-          <button type="button" onClick={() => setStep(2)} className="flex items-center gap-2 text-sm font-medium text-[#5965F5] hover:underline"><span aria-hidden="true">←</span> Back to payment method</button>
-          {session.method === "card" && session.status !== "paid" && session.status !== "submitted" && <button type="button" disabled={submittingCard} onClick={() => void submitCard(session.id)} className="rounded-xl bg-[#5965F5] px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60">{submittingCard ? "Processing..." : `Pay ${money(session.total)}`}</button>}
-          {session.method === "crypto" && session.status !== "paid" && session.status !== "submitted" && <button type="button" disabled={submittingProof} onClick={() => void submitProof(session.id, "crypto")} className="rounded-xl bg-[#5965F5] px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60">{submittingProof ? "Submitting..." : "I've sent the payment"}</button>}
-          {session.method === "wire" && !wirePending && session.status !== "paid" && session.status !== "submitted" && <button type="button" disabled={submittingProof || confirmingWire} onClick={() => { void submitProof(session.id, "wire"); }} className="rounded-xl bg-[#5965F5] px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60">{submittingProof || confirmingWire ? "Placing..." : "Place order"}</button>}
-          {wirePending && <button type="button" onClick={async () => { try { await notifyWirePending(session.id); toast.success("We’ll email you and our support team when bank details are ready."); router.push("/"); } catch { toast.error("Could not notify support. Please try again."); } }} className="rounded-xl border border-[#DCE1ED] bg-white px-6 py-3.5 text-sm font-semibold text-[#20212B] hover:border-[#5965F5]">I’ll wait for the email</button>}
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <button type="button" onClick={() => setStep(2)} className="flex items-center justify-center gap-2 text-sm font-medium text-[#5965F5] hover:underline sm:justify-start"><span aria-hidden="true">←</span> Back to payment method</button>
+          {session.method === "card" && session.status !== "paid" && session.status !== "submitted" && <button type="button" disabled={submittingCard} onClick={() => void submitCard(session.id)} className="w-full rounded-xl bg-[#5965F5] px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60 sm:w-auto">{submittingCard ? "Processing..." : `Pay ${money(session.total)}`}</button>}
+          {session.method === "crypto" && session.status !== "paid" && session.status !== "submitted" && <button type="button" disabled={submittingProof} onClick={() => void submitProof(session.id, "crypto")} className="w-full rounded-xl bg-[#5965F5] px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60 sm:w-auto">{submittingProof ? "Submitting..." : "I've sent the payment"}</button>}
+          {session.method === "wire" && !wirePending && session.status !== "paid" && session.status !== "submitted" && <button type="button" disabled={submittingProof || confirmingWire} onClick={() => { void submitProof(session.id, "wire"); }} className="w-full rounded-xl bg-[#5965F5] px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#4d58e0] disabled:opacity-60 sm:w-auto">{submittingProof || confirmingWire ? "Placing..." : "Place order"}</button>}
+          {wirePending && <button type="button" onClick={async () => { try { await notifyWirePending(session.id); toast.success("We’ll email you and our support team when bank details are ready."); router.push("/"); } catch { toast.error("Could not notify support. Please try again."); } }} className="w-full rounded-xl border border-[#DCE1ED] bg-white px-6 py-3.5 text-sm font-semibold text-[#20212B] hover:border-[#5965F5] sm:w-auto">I’ll wait for the email</button>}
         </div>
       </div>
       {summary}

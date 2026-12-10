@@ -103,7 +103,36 @@ export default function AdminUsers() {
         ) : users.length === 0 ? (
           <div className="p-10 text-center text-sm text-[#5c5e66]">No users found.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <ul className="divide-y divide-[#eef1f6] md:hidden">
+              {users.map((user) => (
+                <li key={user.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{user.name}</p>
+                      <p className="truncate text-xs text-[#80848e]">{user.email}</p>
+                    </div>
+                    <span className={`inline-flex shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                      user.emailVerified
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+                        : "border-amber-500/30 bg-amber-500/10 text-amber-700"
+                    }`}>
+                      {user.emailVerified ? "Verified" : "Unverified"}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3 text-xs text-[#5c5e66]">
+                    <span>{user.orders} orders · {user.products} products{user.hasPendingOtp ? " · OTP pending" : ""}</span>
+                    <span className="shrink-0 text-[#80848e]">
+                      {new Date(user.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex justify-end">
+                    <button type="button" onClick={() => setSelected(user)} className="rounded-lg border border-[#d2dbe8] px-4 py-2 text-sm font-semibold text-[#5865F2] hover:border-[#5865F2]/50">View</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#e4e9f0] bg-[#f8fafe] text-[11px] uppercase tracking-wide text-[#80848e]">
@@ -145,7 +174,8 @@ export default function AdminUsers() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

@@ -56,9 +56,9 @@ export default function AdminCustomBuilds() {
 
   return (
     <section className="rounded-2xl border border-[#dce3ee] bg-white p-5 shadow-card sm:p-7">
-      <div className="flex items-center justify-between gap-4">
-        <div><h2 className="text-xl font-bold text-[#2e3338]">Custom build requests</h2><p className="mt-1 text-sm text-[#5c5e66]">Requests go to support email. Send suggestions/quotes here; customer sees them on their custom builds page and by email.</p></div>
-        <button onClick={() => void load()} className="h-10 rounded-xl border border-[#d2dbe8] px-4 text-sm font-semibold text-[#5c5e66] hover:border-[#5865F2]/50">Refresh</button>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0"><h2 className="text-xl font-bold text-[#2e3338]">Custom build requests</h2><p className="mt-1 text-sm text-[#5c5e66]">Requests go to support email. Send suggestions/quotes here; customer sees them on their custom builds page and by email.</p></div>
+        <button onClick={() => void load()} className="h-10 shrink-0 rounded-xl border border-[#d2dbe8] px-4 text-sm font-semibold text-[#5c5e66] hover:border-[#5865F2]/50">Refresh</button>
       </div>
       {loading ? <p className="mt-6 text-sm text-[#80848e]">Loading…</p> : requests.length === 0 ? <p className="mt-6 text-sm text-[#80848e]">No custom build requests yet.</p> : (
         <div className="mt-6 space-y-5">
@@ -97,9 +97,9 @@ export default function AdminCustomBuilds() {
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <label className="flex items-center gap-2 text-sm text-[#5c5e66]"><input type="checkbox" checked={d.send_email !== false} onChange={(e)=>patchDraft(r.id,{send_email:e.target.checked})} className="h-4 w-4" />Email customer + support copy</label>
-                  <button disabled={savingId===r.id} onClick={()=>void clearQuote(r.id)} className="h-10 rounded-xl border border-[#DC2626]/40 px-5 text-sm font-semibold text-[#B91C1C] disabled:opacity-60">Remove</button>
-                  <button disabled={savingId===r.id} onClick={()=>void save(r.id)} className="ml-auto h-10 rounded-xl bg-[#5865F2] px-5 text-sm font-semibold text-white disabled:opacity-60">{savingId===r.id?"Saving...":"Save & send update"}</button>
+                  <label className="flex w-full items-center gap-2 text-sm text-[#5c5e66] sm:w-auto"><input type="checkbox" checked={d.send_email !== false} onChange={(e)=>patchDraft(r.id,{send_email:e.target.checked})} className="h-4 w-4" />Email customer + support copy</label>
+                  <button disabled={savingId===r.id} onClick={()=>void clearQuote(r.id)} className="h-10 flex-1 rounded-xl border border-[#DC2626]/40 px-5 text-sm font-semibold text-[#B91C1C] disabled:opacity-60 sm:flex-none">Remove</button>
+                  <button disabled={savingId===r.id} onClick={()=>void save(r.id)} className="h-10 flex-1 rounded-xl bg-[#5865F2] px-5 text-sm font-semibold text-white disabled:opacity-60 sm:ml-auto sm:flex-none">{savingId===r.id?"Saving...":"Save & send update"}</button>
                 </div>
               </article>
             );

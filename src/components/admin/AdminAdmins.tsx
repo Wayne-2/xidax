@@ -82,12 +82,12 @@ export default function AdminAdmins() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="admin@example.com"
-          className="h-11 min-w-[240px] flex-1 rounded-xl border border-[#d2dbe8] bg-white px-3.5 text-sm outline-none focus:border-[#5865F2]"
+          className="h-11 min-w-0 flex-1 rounded-xl border border-[#d2dbe8] bg-white px-3.5 text-sm outline-none focus:border-[#5865F2]"
         />
         <button
           type="submit"
           disabled={adding || !email.trim()}
-          className="inline-flex h-11 items-center justify-center rounded-xl bg-[#5865F2] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#4752C4] disabled:opacity-50"
+          className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#5865F2] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#4752C4] disabled:opacity-50 sm:w-auto"
         >
           {adding ? "Adding…" : "Add admin"}
         </button>
@@ -103,7 +103,33 @@ export default function AdminAdmins() {
         ) : admins.length === 0 ? (
           <div className="p-10 text-center text-sm text-[#5c5e66]">No admins yet.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-[#eef1f6] md:hidden">
+            {admins.map((entry) => (
+              <li key={entry.email} className="flex items-start justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">
+                    {entry.email}
+                    {entry.email.toLowerCase() === currentEmail && (
+                      <span className="ml-2 rounded-full bg-[#5865F2]/10 px-2 py-0.5 text-[10px] font-semibold text-[#4752C4]">You</span>
+                    )}
+                  </p>
+                  <p className="mt-1 text-xs text-[#80848e]">
+                    Added {new Date(entry.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleRemove(entry)}
+                  disabled={entry.email.toLowerCase() === currentEmail || admins.length <= 1}
+                  className="shrink-0 rounded-lg border border-[#d2dbe8] px-3 py-1.5 text-xs font-semibold text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[#e4e9f0] bg-[#f8fafe] text-[11px] uppercase tracking-wide text-[#80848e]">
@@ -139,6 +165,7 @@ export default function AdminAdmins() {
             </tbody>
           </table>
           </div>
+          </>
         )}
       </div>
     </div>

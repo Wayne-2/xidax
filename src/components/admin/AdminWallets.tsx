@@ -195,6 +195,10 @@ export default function AdminWallets({ embedded = false }: { embedded?: boolean 
 
       <div className={`${embedded ? "" : "mt-6"} grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start`}>
         <div className="overflow-hidden rounded-2xl border border-[#dce3ee] bg-white shadow-card">
+          <div className="flex items-center justify-between border-b border-[#e4e9f0] bg-[#f8fafe] px-4 py-3">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-[#2e3338]">Saved wallets</h3>
+            <span className="text-xs font-semibold text-[#80848e]">{wallets.length}</span>
+          </div>
           {loading ? (
             <div className="p-10 text-center text-sm text-[#5c5e66]">
               Loading wallets…
@@ -227,7 +231,7 @@ export default function AdminWallets({ embedded = false }: { embedded?: boolean 
               {wallets.map((wallet) => (
                 <li
                   key={wallet.id}
-                  className="flex flex-wrap items-start justify-between gap-3 p-4"
+                  className="p-4 sm:flex sm:items-start sm:justify-between sm:gap-3"
                 >
                   <div className="flex min-w-0 flex-1 gap-3">
                     {wallet.qrCodeUrl ? (
@@ -258,7 +262,7 @@ export default function AdminWallets({ embedded = false }: { embedded?: boolean 
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap gap-2 border-t border-[#eef1f6] pt-3 sm:mt-0 sm:shrink-0 sm:border-0 sm:pt-0">
                     <button
                       type="button"
                       onClick={() => void handleToggle(wallet)}
@@ -433,12 +437,12 @@ export default function AdminWallets({ embedded = false }: { embedded?: boolean 
             </label>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button
               type="button"
               onClick={() => void handleSave()}
               disabled={saving}
-              className="inline-flex h-10 items-center rounded-xl bg-[#5865F2] px-5 text-sm font-semibold text-white hover:bg-[#4752C4] disabled:opacity-70"
+              className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-[#5865F2] px-5 text-sm font-semibold text-white hover:bg-[#4752C4] disabled:opacity-70 sm:w-auto"
             >
               {saving ? "Saving…" : editingId ? "Save changes" : "Create wallet"}
             </button>
@@ -446,7 +450,7 @@ export default function AdminWallets({ embedded = false }: { embedded?: boolean 
               <button
                 type="button"
                 onClick={resetForm}
-                className="inline-flex h-10 items-center rounded-xl border border-[#d2dbe8] bg-white px-4 text-sm font-semibold text-[#5c5e66] hover:border-[#b8c4d6]"
+                className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-[#d2dbe8] bg-white px-4 text-sm font-semibold text-[#5c5e66] hover:border-[#b8c4d6] sm:w-auto"
               >
                 Cancel
               </button>

@@ -53,7 +53,7 @@ export default function AdminDashboard({
   const [checking, setChecking] = useState(true);
   const [denied, setDenied] = useState(true);
   const [denyReason, setDenyReason] = useState("");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // The admin guard itself is the source of truth. A single lightweight probe
   // verifies that the current Firebase ID token is on the D1 allowlist.
@@ -150,9 +150,7 @@ export default function AdminDashboard({
   return (
     <div className="min-h-screen bg-[#f0f4fa] text-[#2e3338]">
       <div className="mx-auto flex max-w-[1400px]">
-        <aside
-          className={`w-60 shrink-0 flex-col border-r border-[#dce3ee] bg-white px-4 py-6 md:flex`}
-        >
+        <aside className="hidden w-60 shrink-0 flex-col border-r border-[#dce3ee] bg-white px-4 py-6 md:flex">
           <Link href="/" className="px-2 text-lg font-extrabold tracking-tight">
             Generic<span className="text-[#5865F2]">PCs</span>
           </Link>
@@ -212,7 +210,69 @@ export default function AdminDashboard({
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 p-5 sm:p-8">
+        <div className="min-w-0 flex-1">
+          {/* Mobile top bar with hamburger */}
+          <div className="sticky top-0 z-30 flex items-center justify-between border-b border-[#dce3ee] bg-white px-4 py-3 md:hidden">
+            <Link href="/" className="text-lg font-extrabold tracking-tight">
+              Generic<span className="text-[#5865F2]">PCs</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="rounded-md p-1.5 transition-colors hover:bg-[#f0f4fa]"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-6 w-6" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-6 w-6" aria-hidden="true">
+                  <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </button>
+          </div>
+
+          {/* Mobile dropdown menu — same styling as the sidebar */}
+          {mobileMenuOpen && (
+            <div className="border-b border-[#dce3ee] bg-white px-4 py-4 md:hidden">
+              <nav className="space-y-1">
+                <NavButton active={tab === "orders"} onClick={() => { setTab("orders"); setMobileMenuOpen(false); }} label="Orders" icon={<path d="M6 2h9l5 5v15H6zM14 2v6h6M9 13h6M9 17h6" strokeLinecap="round" strokeLinejoin="round" />} />
+                <NavButton active={tab === "payments"} onClick={() => { setTab("payments"); setMobileMenuOpen(false); }} label="Payments" icon={<><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M2 10h20M6 14h4" strokeLinecap="round" /></>} />
+                <NavButton active={tab === "users"} onClick={() => { setTab("users"); setMobileMenuOpen(false); }} label="Users" icon={<><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3 3 0 0 1 0 6M18 20c0-2 0-3.5-1-4.6" strokeLinecap="round" /></>} />
+                <NavButton active={tab === "admins"} onClick={() => { setTab("admins"); setMobileMenuOpen(false); }} label="Admins" icon={<><circle cx="12" cy="8" r="3.2" /><path d="M5 20c0-3.3 3.1-6 7-6s7 2.7 7 6" strokeLinecap="round" /><path d="m16 4 1.5 1.5L20 3" strokeLinecap="round" strokeLinejoin="round" /></>} />
+                <NavButton active={tab === "products"} onClick={() => { setTab("products"); setMobileMenuOpen(false); }} label="Prebuilds" icon={<><path d="m3 7 9-4 9 4-9 4-9-4Z" strokeLinejoin="round" /><path d="M3 7v10l9 4 9-4V7M12 11v10" strokeLinejoin="round" /></>} />
+                <NavButton active={tab === "laptops"} onClick={() => { setTab("laptops"); setMobileMenuOpen(false); }} label="Laptops" icon={<><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M2 20h20" strokeLinecap="round" /></>} />
+                <NavButton active={tab === "consoles"} onClick={() => { setTab("consoles"); setMobileMenuOpen(false); }} label="Monitors" icon={<><rect x="3" y="3" width="18" height="14" rx="2" /><path d="M8 21h8M12 17v4" strokeLinecap="round" /></>} />
+                <NavButton active={tab === "giveaway"} onClick={() => { setTab("giveaway"); setMobileMenuOpen(false); }} label="Giveaway" icon={<path d="M4 8h16v9H4z M12 8v9" strokeLinecap="round" strokeLinejoin="round" />} />
+                <NavButton active={tab === "custom-builds"} onClick={() => { setTab("custom-builds"); setMobileMenuOpen(false); }} label="Custom builds" icon={<><path d="M14.7 6.3a4 4 0 0 0-5.66 5.66L3 18l3 3 6.04-6.04a4 4 0 0 0 5.66-5.66l-3 3-2.7-2.7z" strokeLinecap="round" strokeLinejoin="round" /></>} />
+                <NavButton active={tab === "promos"} onClick={() => { setTab("promos"); setMobileMenuOpen(false); }} label="Promos" icon={<><path d="M20.59 13.41 11 3H4v7l9.59 9.59a2 2 0 0 0 2.82 0l4.18-4.18a2 2 0 0 0 0-2.82Z" strokeLinecap="round" strokeLinejoin="round" /><circle cx="7.5" cy="7.5" r="1" /></>} />
+                <NavButton active={tab === "settings"} onClick={() => { setTab("settings"); setMobileMenuOpen(false); }} label="Settings" icon={<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .3 1.7 1.7 0 0 0-.82 1.46V21a2 2 0 0 1-4 0v-.09a1.7 1.7 0 0 0-.67-1.31 1.7 1.7 0 0 0-1-.3 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.3-1 1.7 1.7 0 0 0-1.46-.82H3a2 2 0 0 1 0-4h.09a1.7 1.7 0 0 0 1.31-.67 1.7 1.7 0 0 0 .3-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.3 1.7 1.7 0 0 0 .82-1.46V3a2 2 0 0 1 4 0v.09a1.7 1.7 0 0 0 .67 1.31 1.7 1.7 0 0 0 1 .3 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .3 1 1.7 1.7 0 0 0 1.46.82H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.31.67 1.7 1.7 0 0 0-.3 1Z" /></>} />
+              </nav>
+              <div className="mt-3 space-y-1 border-t border-[#dce3ee] pt-3">
+                <Link
+                  href="/"
+                  className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[#5c5e66] transition-colors hover:bg-[#f0f4fa]"
+                >
+                  ← Back to store
+                </Link>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await adminSignOut();
+                    router.replace("/admin/login");
+                  }}
+                  className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#5c5e66] transition-colors hover:bg-[#f0f4fa]"
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          )}
+
+          <main className="p-4 sm:p-8">
           {tab === "orders" && <AdminOrders />}
           {tab === "payments" && <AdminPayments />}
           {tab === "users" && <AdminUsers />}
@@ -224,7 +284,8 @@ export default function AdminDashboard({
           {tab === "custom-builds" && <AdminCustomBuilds />}
           {tab === "promos" && <AdminPromos />}
           {tab === "settings" && <AdminSettings />}
-        </main>
+          </main>
+        </div>
       </div>
     </div>
   );

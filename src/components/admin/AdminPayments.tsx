@@ -78,9 +78,9 @@ export default function AdminPayments() {
       </div>
 
       <section>
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-[#80848e]">Wire orders needing bank details</h2>
-          <button type="button" onClick={() => void load()} className="text-xs font-semibold text-[#5865F2] hover:underline">Refresh</button>
+          <button type="button" onClick={() => void load()} className="shrink-0 text-xs font-semibold text-[#5865F2] hover:underline">Refresh</button>
         </div>
         <div className="rounded-2xl border border-[#dce3ee] bg-white shadow-card">
           {loading ? (
@@ -114,7 +114,7 @@ export default function AdminPayments() {
                       </div>
                     </div>
                     <div className="mt-3">
-                      <button type="button" onClick={() => void sendDetails(order)} disabled={sendingId === order.id} className="inline-flex h-9 items-center rounded-lg bg-[#5865F2] px-4 text-sm font-semibold text-white hover:bg-[#4752C4] disabled:opacity-70">{sendingId === order.id ? "Sending…" : "Send bank details to customer"}</button>
+                      <button type="button" onClick={() => void sendDetails(order)} disabled={sendingId === order.id} className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-[#5865F2] px-4 text-sm font-semibold text-white hover:bg-[#4752C4] disabled:opacity-70 sm:w-auto">{sendingId === order.id ? "Sending…" : "Send bank details to customer"}</button>
                     </div>
                   </li>
                 );

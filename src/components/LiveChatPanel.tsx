@@ -151,7 +151,7 @@ export default function LiveChatPanel({
       role="dialog"
       aria-modal="true"
       aria-label="Support chat"
-      className="animate-chat-in fixed bottom-4 right-4 z-[70] flex h-[480px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-[#dce3ee] bg-white shadow-2xl sm:bottom-6 sm:right-6"
+      className="animate-chat-in fixed bottom-4 right-4 z-[70] flex h-[480px] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-[#dce3ee] bg-white shadow-2xl sm:bottom-6 sm:right-6"
     >
       <div className="flex shrink-0 items-center justify-between bg-[#2e3338] px-4 py-3 text-white">
         <div className="flex items-center gap-2">
