@@ -53,24 +53,6 @@ export default function AdminDashboard({
   const [checking, setChecking] = useState(true);
   const [denied, setDenied] = useState(true);
   const [denyReason, setDenyReason] = useState("");
-  const [showSidebar, setShowSidebar] = useState(true);
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("admin_sidebar");
-      if (stored !== null) setShowSidebar(JSON.parse(stored));
-    } catch { /* ignore */ }
-    const handler = () => {
-      try {
-        localStorage.setItem("admin_sidebar", JSON.stringify(showSidebar));
-      } catch { /* ignore */ }
-    };
-    handler();
-    window.addEventListener("storage", handler);
-    return () => {
-      window.removeEventListener("storage", handler);
-    };
-  }, []);
 
   // The admin guard itself is the source of truth. A single lightweight probe
   // verifies that the current Firebase ID token is on the D1 allowlist.
@@ -167,33 +149,10 @@ export default function AdminDashboard({
   return (
     <div className="min-h-screen bg-[#f0f4fa] text-[#2e3338]">
       <div className="mx-auto flex max-w-[1400px]">
-        <aside className={["flex", "w-60", "shrink-0", "flex-col", "border-r", "border-[#dce3ee]", "bg-white", "px-4", "py-6", "md:hidden", showSidebar ? "" : "hidden"].join(" ")}>
-          <div className="flex items-center justify-between mb-6">
-            <Link href="/" className="text-lg font-extrabold tracking-tight">
-              Generic<span className="text-[#5865F2]">PCs</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setShowSidebar(!showSidebar)}
-              className="p-1 rounded-md hover:bg-[#f0f4fa] transition-colors"
-              aria-label="Toggle navigation"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                className="h-6 w-6"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3 12l2.29 2.29a1 1 0 0 1 0 1.41l-2.29 2.29M7 12l2.29 2.29a1 1 0 0 1 0 1.41l-2.29 2.29M11 12l2.29 2.29a1 1 0 0 1 0 1.41l-2.29 2.29M15 12l2.29 2.29a1 1 0 0 1 0 1.41l-2.29 2.29M19 12l2.29 2.29a1 1 0 0 1 0 1.41l-2.29 2.29"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          </div>
+        <aside className="hidden w-60 shrink-0 flex-col border-r border-[#dce3ee] bg-white px-4 py-6 md:flex">
+          <Link href="/" className="px-2 text-lg font-extrabold tracking-tight">
+            Generic<span className="text-[#5865F2]">PCs</span>
+          </Link>
           <p className="mt-1 px-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#80848e]">
             Admin console
           </p>
@@ -251,8 +210,8 @@ export default function AdminDashboard({
         </aside>
 
         <main className="min-w-0 flex-1 p-5 sm:p-8">
-          {/* Mobile navigation — compact tab bar below the header on small screens. */}
-          <div className="mb-4 md:hidden">
+          {/* Mobile navigation — the sidebar is hidden on small screens. */}
+          <div className="mb-6 md:hidden">
             <div className="flex items-center justify-between">
               <Link href="/" className="text-lg font-extrabold tracking-tight">
                 Generic<span className="text-[#5865F2]">PCs</span>
@@ -263,23 +222,22 @@ export default function AdminDashboard({
                   await adminSignOut();
                   router.replace("/admin/login");
                 }}
-                className="flex h-9 items-center justify-center rounded-lg border border-[#d2dbe8] bg-white px-3 text-sm font-semibold text-[#5c5e66] hover:bg-[#f0f4fa] transition-colors"
-                aria-label="Sign out"
+                className="text-sm font-semibold text-[#5c5e66]"
               >
                 Sign out
               </button>
             </div>
-            <div className="mt-2 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="mt-2 flex gap-2 overflow-x-auto px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {TABS.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
                   aria-current={tab === item.id ? "page" : undefined}
-                  className={`flex-1 rounded-lg border px-2 py-1.5 text-xs font-medium transition-colors ${
+                  className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                     tab === item.id
                       ? "border-[#5865F2] bg-[#5865F2] text-white"
-                      : "border-transparent bg-white text-[#5c5e66]"
+                      : "border-[#d2dbe8] bg-white text-[#5c5e66]"
                   }`}
                 >
                   {item.label}
