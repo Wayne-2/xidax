@@ -231,7 +231,7 @@ export default function AdminProducts() {
         </button>
       </div>
 
-      <div className="mt-6 grid gap-6">
+      <div className="mt-6 grid gap-6 sm:grid-cols-1">
         {/* Form */}
         <form
           onSubmit={handleSubmit}
