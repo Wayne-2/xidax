@@ -53,6 +53,7 @@ export default function AdminDashboard({
   const [checking, setChecking] = useState(true);
   const [denied, setDenied] = useState(true);
   const [denyReason, setDenyReason] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   // The admin guard itself is the source of truth. A single lightweight probe
   // verifies that the current Firebase ID token is on the D1 allowlist.
@@ -105,7 +106,7 @@ export default function AdminDashboard({
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, []);
 
   if (checking) {
     return (
@@ -149,7 +150,9 @@ export default function AdminDashboard({
   return (
     <div className="min-h-screen bg-[#f0f4fa] text-[#2e3338]">
       <div className="mx-auto flex max-w-[1400px]">
-        <aside className="hidden w-60 shrink-0 flex-col border-r border-[#dce3ee] bg-white px-4 py-6 md:flex">
+        <aside
+          className={`w-60 shrink-0 flex-col border-r border-[#dce3ee] bg-white px-4 py-6 md:flex`}
+        >
           <Link href="/" className="px-2 text-lg font-extrabold tracking-tight">
             Generic<span className="text-[#5865F2]">PCs</span>
           </Link>
@@ -211,21 +214,21 @@ export default function AdminDashboard({
 
         <main className="min-w-0 flex-1 p-5 sm:p-8">
           {/* Mobile navigation — the sidebar is hidden on small screens. */}
-          <div className="mt-2 flex items-center justify-between">
-            <Link href="/" className="text-lg font-extrabold tracking-tight">
-              Generic<span className="text-[#5865F2]">PCs</span>
-            </Link>
-            <button
-              type="button"
-              onClick={async () => {
-                await adminSignOut();
-                router.replace("/admin/login");
-              }}
-              className="text-sm font-semibold text-[#5c5e66]"
-            >
-              Sign out
-            </button>
-          </div>
+<div className="mt-2 flex items-center justify-between">
+              <Link href="/" className="text-lg font-extrabold tracking-tight">
+                Generic<span className="text-[#5865F2]">PCs</span>
+              </Link>
+              <button
+                type="button"
+                onClick={async () => {
+                  await adminSignOut();
+                  router.replace("/admin/login");
+                }}
+                className="text-sm font-semibold text-[#5c5e66]"
+              >
+                Sign out
+              </button>
+            </div>
           <div className="mt-2 flex items-center gap-2 overflow-x-auto">
             {TABS.map((item) => (
               <button
