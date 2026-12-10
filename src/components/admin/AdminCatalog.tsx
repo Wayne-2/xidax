@@ -244,7 +244,7 @@ export default function AdminCatalog({ kind }: { kind: CatalogKind }) {
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <form onSubmit={handleSubmit} className="mt-6 grid gap-6 pb-8">
         <div className="space-y-4 rounded-2xl border border-[#dce3ee] bg-white p-5 shadow-card">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="ID (slug)">

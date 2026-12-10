@@ -231,7 +231,7 @@ export default function AdminProducts() {
         </button>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-6 grid gap-6">
         {/* Form */}
         <form
           onSubmit={handleSubmit}

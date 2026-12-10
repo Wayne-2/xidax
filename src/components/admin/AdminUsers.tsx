@@ -84,12 +84,12 @@ export default function AdminUsers() {
           value={search}
           onChange={(e) => { setSearch(e.target.value); setOffset(0); }}
           placeholder="Search name or email…"
-          className="h-10 min-w-[220px] flex-1 rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]"
+          className="h-10 w-full rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]"
         />
         <select
           value={verified}
           onChange={(e) => { setVerified(e.target.value); setOffset(0); }}
-          className="h-10 rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]"
+          className="h-10 w-full rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]"
         >
           <option value="all">All users</option>
           <option value="yes">Verified</option>
@@ -155,7 +155,7 @@ export default function AdminUsers() {
             type="button"
             disabled={offset === 0}
             onClick={() => setOffset(Math.max(0, offset - LIMIT))}
-            className="rounded-lg border border-[#d2dbe8] bg-white px-3 py-1.5 disabled:opacity-40"
+            className="rounded-lg border border-[#d2dbe8] bg-white px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Previous
           </button>
@@ -164,7 +164,7 @@ export default function AdminUsers() {
             type="button"
             disabled={offset + LIMIT >= total}
             onClick={() => setOffset(offset + LIMIT)}
-            className="rounded-lg border border-[#d2dbe8] bg-white px-3 py-1.5 disabled:opacity-40"
+            className="rounded-lg border border-[#d2dbe8] bg-white px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Next
           </button>

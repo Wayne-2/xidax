@@ -101,16 +101,16 @@ export default function AdminPayments() {
                       <span className="rounded-full bg-orange-500/10 px-2.5 py-1 text-[11px] font-semibold text-orange-700">Awaiting admin</span>
                     </div>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      <select value={d.bankId} onChange={(e) => applyAccount(order.id, e.target.value)} className="h-9 rounded-lg border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2] sm:col-span-2">
+                      <select value={d.bankId} onChange={(e) => applyAccount(order.id, e.target.value)} className="h-9 w-full rounded-lg border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]">
                         <option value="">Fill from saved bank account…</option>
                         {accounts.map((a) => <option key={a.id} value={a.id}>{a.label} — {a.bankName}</option>)}
                       </select>
-                      <input value={d.bankName} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, bankName: e.target.value } }))} placeholder="Bank name" className="h-9 rounded-lg border border-[#d2dbe8] px-3 text-sm outline-none focus:border-[#5865F2]" />
-                      <input value={d.accountNumber} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, accountNumber: e.target.value } }))} placeholder="Account number" className="h-9 rounded-lg border border-[#d2dbe8] px-3 font-mono text-sm outline-none focus:border-[#5865F2]" />
-                      <input value={d.beneficiary} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, beneficiary: e.target.value } }))} placeholder="Beneficiary" className="h-9 rounded-lg border border-[#d2dbe8] px-3 text-sm outline-none focus:border-[#5865F2]" />
+                      <input value={d.bankName} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, bankName: e.target.value } }))} placeholder="Bank name" className="h-9 w-full rounded-lg border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]" />
+                      <input value={d.accountNumber} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, accountNumber: e.target.value } }))} placeholder="Account number" className="h-9 w-full rounded-lg border border-[#d2dbe8] bg-white px-3 font-mono text-sm outline-none focus:border-[#5865F2]" />
+                      <input value={d.beneficiary} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, beneficiary: e.target.value } }))} placeholder="Beneficiary" className="h-9 w-full rounded-lg border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]" />
                       <div className="grid grid-cols-2 gap-2">
-                        <input value={d.routing} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, routing: e.target.value } }))} placeholder="Routing (opt)" className="h-9 rounded-lg border border-[#d2dbe8] px-3 text-sm outline-none focus:border-[#5865F2]" />
-                        <input value={d.swift} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, swift: e.target.value } }))} placeholder="SWIFT (opt)" className="h-9 rounded-lg border border-[#d2dbe8] px-3 text-sm outline-none focus:border-[#5865F2]" />
+                        <input value={d.routing} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, routing: e.target.value } }))} placeholder="Routing (opt)" className="h-9 w-full rounded-lg border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]" />
+                        <input value={d.swift} onChange={(e) => setDrafts((p) => ({ ...p, [order.id]: { ...d, swift: e.target.value } }))} placeholder="SWIFT (opt)" className="h-9 w-full rounded-lg border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]" />
                       </div>
                     </div>
                     <div className="mt-3">

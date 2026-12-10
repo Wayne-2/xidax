@@ -242,7 +242,7 @@ export default function AdminOrders() {
         <select
           value={statusFilter}
           onChange={(e) => { setStatusFilter(e.target.value); setOffset(0); }}
-          className="h-10 rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]"
+          className="h-10 rounded-xl border border-[#d2dbe8] bg-white w-full px-3 text-sm outline-none focus:border-[#5865F2]"
         >
           {ORDER_STATUSES.map((s) => (
             <option key={s} value={s}>{s === "all" ? "All statuses" : prettyStatus(s)}</option>
@@ -252,7 +252,7 @@ export default function AdminOrders() {
           value={search}
           onChange={(e) => { setSearch(e.target.value); setOffset(0); }}
           placeholder="Search email, name, reference…"
-          className="h-10 min-w-[220px] flex-1 rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]"
+          className="h-10 w-full rounded-xl border border-[#d2dbe8] bg-white px-3 text-sm outline-none focus:border-[#5865F2]"
         />
       </div>
 
@@ -321,11 +321,11 @@ export default function AdminOrders() {
 
       {pages > 1 && (
         <div className="mt-4 flex items-center justify-center gap-3 text-sm">
-          <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - LIMIT))} className="rounded-lg border border-[#d2dbe8] bg-white px-3 py-1.5 disabled:opacity-40">
+          <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - LIMIT))} className="rounded-lg border border-[#d2dbe8] bg-white px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             Previous
           </button>
           <span className="text-[#5c5e66]">Page {currentPage} of {pages}</span>
-          <button type="button" disabled={offset + LIMIT >= total} onClick={() => setOffset(offset + LIMIT)} className="rounded-lg border border-[#d2dbe8] bg-white px-3 py-1.5 disabled:opacity-40">
+          <button type="button" disabled={offset + LIMIT >= total} onClick={() => setOffset(offset + LIMIT)} className="rounded-lg border border-[#d2dbe8] bg-white px-4 py-2.5 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             Next
           </button>
         </div>
