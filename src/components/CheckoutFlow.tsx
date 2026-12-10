@@ -561,7 +561,7 @@ export default function CheckoutFlow() {
   }
 
   const summary = (
-    <aside className="h-fit rounded-2xl border border-[#DCE1ED] bg-white p-5 shadow-sm lg:sticky lg:top-6">
+    <aside className="h-fit min-w-0 rounded-2xl border border-[#DCE1ED] bg-white p-5 shadow-sm lg:sticky lg:top-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold text-[#20212B]">Order summary</h2>
         <span className="text-sm text-[#737D94]">{selectedItems.length}/{items.length} selected</span>
@@ -600,8 +600,8 @@ export default function CheckoutFlow() {
       <div className="mt-5 border-t border-[#DCE1ED] pt-4">
         <label className="mb-1.5 block text-sm font-medium text-[#20212B]">Discount or gift card code</label>
         <div className="flex gap-2">
-          <Input value={discountInput} onChange={(e) => setDiscountInput(e.target.value)} placeholder="Discount or gift card code" error={errors.discount} className="uppercase" />
-          <button type="button" onClick={applyDiscountCode} className="h-11 rounded-xl border border-[#DCE1ED] px-4 text-sm font-semibold text-[#20212B] hover:border-[#5965F5]">Apply</button>
+          <Input value={discountInput} onChange={(e) => setDiscountInput(e.target.value)} placeholder="Discount or gift card code" error={errors.discount} className="min-w-0 flex-1 uppercase" />
+          <button type="button" onClick={applyDiscountCode} className="h-11 shrink-0 rounded-xl border border-[#DCE1ED] px-4 text-sm font-semibold text-[#20212B] hover:border-[#5965F5]">Apply</button>
         </div>
         {discountCode && <p className="mt-2 text-xs text-green-700">Applied {discountCode}</p>}
         {discountExpiry && (
@@ -630,7 +630,7 @@ export default function CheckoutFlow() {
 
   const detailsStep = (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Items to check out</h2>
           <p className="mt-1 text-sm text-[#737D94]">Select which cart items to include in this checkout.</p>
@@ -672,15 +672,15 @@ export default function CheckoutFlow() {
               const selected = draft.deliveryMethod === method;
               return (
                 <button key={method} type="button" onClick={() => setField("deliveryMethod", method)} className={`flex w-full items-center justify-between rounded-xl border px-4 py-4 text-left ${selected ? "border-[#5965F5] bg-[#EEF0FF]" : "border-[#DCE1ED] bg-white"}`}>
-                  <div className="flex items-start gap-3">
-                    <span className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border ${selected ? "border-[#5965F5]" : "border-[#DCE1ED]"}`}><span className={`h-2.5 w-2.5 rounded-full ${selected ? "bg-[#5965F5]" : "bg-transparent"}`} /></span>
-                    <div>
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${selected ? "border-[#5965F5]" : "border-[#DCE1ED]"}`}><span className={`h-2.5 w-2.5 rounded-full ${selected ? "bg-[#5965F5]" : "bg-transparent"}`} /></span>
+                    <div className="min-w-0">
                       <p className="font-medium text-[#20212B]">{option.label}</p>
                       <p className="text-sm text-[#737D94]">{option.description}</p>
                       <p className="text-sm text-[#737D94]">Estimated arrival: {formatDeliveryWindow(method)}</p>
                     </div>
                   </div>
-                  <span className="text-sm font-medium text-[#20212B]">{option.price === 0 ? "Free" : money(option.price)}</span>
+                  <span className="shrink-0 pl-3 text-sm font-medium text-[#20212B]">{option.price === 0 ? "Free" : money(option.price)}</span>
                 </button>
               );
             })}
@@ -698,7 +698,7 @@ export default function CheckoutFlow() {
 
   const otpVerificationStep = (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Verify your email</h2>
           <p className="mt-1 text-sm text-[#737D94]">We sent a 6-digit code to <span className="font-medium text-[#20212B]">{draft.email || "your email"}</span>. Verify it to continue to payment.</p>
@@ -771,13 +771,13 @@ export default function CheckoutFlow() {
 
   const paymentStep = (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-[#20212B]">Contact &amp; shipping</h2>
           <dl className="mt-5 divide-y divide-[#DCE1ED] text-sm">
-            <div className="flex items-start justify-between gap-4 py-3"><dt className="w-24 text-[#737D94]">Contact</dt><dd className="flex-1 text-[#20212B]">{draft.email}</dd><button type="button" onClick={() => setStep(1)} className="text-[#5965F5] hover:underline">Change</button></div>
-            <div className="flex items-start justify-between gap-4 py-3"><dt className="w-24 text-[#737D94]">Ship to</dt><dd className="flex-1 text-[#20212B]">{formatCheckoutAddress({ ...draft, zipCode: draft.zipCode, marketingOptIn: draft.marketingOptIn, deliveryMethod: draft.deliveryMethod })}</dd><button type="button" onClick={() => setStep(1)} className="text-[#5965F5] hover:underline">Change</button></div>
-            <div className="flex items-start justify-between gap-4 py-3"><dt className="w-24 text-[#737D94]">Method</dt><dd className="flex-1 text-[#20212B]">{DELIVERY_OPTIONS[draft.deliveryMethod].label} · {DELIVERY_OPTIONS[draft.deliveryMethod].price === 0 ? "Free" : money(DELIVERY_OPTIONS[draft.deliveryMethod].price)}</dd><button type="button" onClick={() => setStep(1)} className="text-[#5965F5] hover:underline">Change</button></div>
+            <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4"><dt className="text-[#737D94] sm:w-24">Contact</dt><dd className="min-w-0 flex-1 break-words text-[#20212B]">{draft.email}</dd><button type="button" onClick={() => setStep(1)} className="self-start text-[#5965F5] hover:underline sm:self-auto">Change</button></div>
+            <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4"><dt className="text-[#737D94] sm:w-24">Ship to</dt><dd className="min-w-0 flex-1 break-words text-[#20212B]">{formatCheckoutAddress({ ...draft, zipCode: draft.zipCode, marketingOptIn: draft.marketingOptIn, deliveryMethod: draft.deliveryMethod })}</dd><button type="button" onClick={() => setStep(1)} className="self-start text-[#5965F5] hover:underline sm:self-auto">Change</button></div>
+            <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4"><dt className="text-[#737D94] sm:w-24">Method</dt><dd className="min-w-0 flex-1 break-words text-[#20212B]">{DELIVERY_OPTIONS[draft.deliveryMethod].label} · {DELIVERY_OPTIONS[draft.deliveryMethod].price === 0 ? "Free" : money(DELIVERY_OPTIONS[draft.deliveryMethod].price)}</dd><button type="button" onClick={() => setStep(1)} className="self-start text-[#5965F5] hover:underline sm:self-auto">Change</button></div>
           </dl>
         </section>
 
@@ -830,7 +830,7 @@ export default function CheckoutFlow() {
 
   const instructionsStep = session && (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_392px]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         {contactShippingCard}
 
         <section className="rounded-2xl border border-[#DCE1ED] bg-white p-4 shadow-sm sm:p-6">
@@ -1058,7 +1058,7 @@ export default function CheckoutFlow() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F0F2F8] text-[#20212B]">
+    <div className="min-h-screen overflow-x-clip bg-[#F0F2F8] text-[#20212B]">
       <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
         <Progress step={otpStep ? 1 : step} />
         {otpStep ? otpVerificationStep : step === 1 ? detailsStep : step === 2 ? paymentStep : instructionsStep}

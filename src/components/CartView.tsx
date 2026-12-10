@@ -94,7 +94,7 @@ export default function CartView() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
+    <div className="mx-auto max-w-5xl overflow-x-clip px-4 py-10 sm:px-6 lg:py-14">
       <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-[#2e3338]">Cart</h1>
@@ -113,15 +113,15 @@ export default function CartView() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <ul className="space-y-3">
+        <ul className="min-w-0 space-y-3">
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex gap-4 rounded-2xl border border-[#dce3ee] bg-white p-4 shadow-card"
+              className="flex min-w-0 gap-4 rounded-2xl border border-[#dce3ee] bg-white p-4 shadow-card"
             >
               <Link
                 href={item.href}
-                className="h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-[#f0f4fa]"
+                className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#f0f4fa] sm:w-24"
               >
                 {item.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -154,8 +154,8 @@ export default function CartView() {
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between gap-3">
-                  <div className="inline-flex items-center rounded-lg border border-[#d2dbe8]">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <div className="inline-flex shrink-0 items-center rounded-lg border border-[#d2dbe8]">
                     <button
                       type="button"
                       onClick={() => setQuantity(item.id, item.quantity - 1)}
@@ -174,7 +174,7 @@ export default function CartView() {
                       +
                     </button>
                   </div>
-                  <span className="font-bold text-[#2e3338]">
+                  <span className="shrink-0 font-bold text-[#2e3338]">
                     {formatMoney(item.price * item.quantity)}
                   </span>
                 </div>
@@ -183,7 +183,7 @@ export default function CartView() {
           ))}
         </ul>
 
-        <aside className="h-fit rounded-2xl border border-[#dce3ee] bg-white p-5 shadow-card lg:sticky lg:top-24">
+        <aside className="h-fit min-w-0 rounded-2xl border border-[#dce3ee] bg-white p-5 shadow-card lg:sticky lg:top-24">
           <h2 className="text-lg font-bold text-[#2e3338]">Summary</h2>
 
           <dl className="mt-4 space-y-2 text-sm">
@@ -233,7 +233,7 @@ export default function CartView() {
                   setPromoInput("");
                   toast.success("Promo applied.");
                 }}
-                className="h-10 rounded-xl border border-[#d2dbe8] px-4 text-sm font-semibold text-[#5c5e66] hover:border-[#5865F2]/50"
+                className="h-10 shrink-0 rounded-xl border border-[#d2dbe8] px-4 text-sm font-semibold text-[#5c5e66] hover:border-[#5865F2]/50"
               >
                 Apply
               </button>
