@@ -50,6 +50,13 @@ import {
   setDefaultWireDetails,
   setSupportEmail,
 } from "./admin-config";
+import {
+  createReview,
+  deleteReview,
+  isReviewKind,
+  listAllReviews,
+  listReviews,
+} from "./reviews";
 import { runConfigCheck } from "./config-check";
 import { parseFirebaseConfig } from "./auth";
 import { adminGuard } from "./admin-auth";
@@ -816,6 +823,31 @@ const worker = {
         return jsonWithCors({ product }, request, env, 200, "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
       }
 
+      /* ---------------- Public reviews ---------------- */
+
+      if (request.method === "GET" && path === "/api/reviews") {
+        const kind = url.searchParams.get("kind") ?? "";
+        const productId = (url.searchParams.get("productId") ?? "").trim();
+
+        if (!isReviewKind(kind) || !productId) {
+          return jsonWithCors(
+            { error: "A valid product is required." },
+            request,
+            env,
+            400
+          );
+        }
+
+        const reviews = await listReviews(env, kind, productId);
+        return jsonWithCors(
+          { reviews },
+          request,
+          env,
+          200,
+          "public, max-age=30, s-maxage=60, stale-while-revalidate=300"
+        );
+      }
+
       const imageMatch = path.match(/^\/api\/images\/(.+)$/);
 
       if (request.method === "GET" && imageMatch) {
@@ -1377,6 +1409,44 @@ const worker = {
 
         if (request.method === "POST" && path === "/api/admin/promo-code") {
           return jsonWithCors({ code: generateUserPromoCode() }, request, env);
+        }
+
+        /* ---- Product reviews ---- */
+
+        if (request.method === "GET" && path === "/api/admin/reviews") {
+          const reviews = await listAllReviews(env);
+          return jsonWithCors({ reviews }, request, env);
+        }
+
+        if (request.method === "POST" && path === "/api/admin/reviews") {
+          const body = await readJson(request);
+
+          if (!body) {
+            return jsonWithCors({ error: "Invalid request." }, request, env, 400);
+          }
+
+          const result = await createReview(env, body);
+
+          if (!result.ok) {
+            return jsonWithCors({ error: result.error }, request, env, 400);
+          }
+
+          return jsonWithCors(result, request, env, 201);
+        }
+
+        const adminReviewMatch = path.match(/^\/api\/admin\/reviews\/([^/]+)$/);
+
+        if (request.method === "DELETE" && adminReviewMatch) {
+          const result = await deleteReview(
+            env,
+            decodeURIComponent(adminReviewMatch[1])
+          );
+
+          if (result.notFound) {
+            return jsonWithCors({ error: "Review not found." }, request, env, 404);
+          }
+
+          return jsonWithCors({ ok: true }, request, env);
         }
 
         if (request.method === "GET" && path === "/api/admin/promos") {

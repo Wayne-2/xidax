@@ -180,3 +180,18 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 
 CREATE INDEX IF NOT EXISTS messages_email_idx ON messages (email);
+
+CREATE TABLE IF NOT EXISTS product_reviews (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  product_id TEXT NOT NULL,
+  product_name TEXT NOT NULL,
+  author TEXT NOT NULL,
+  rating INTEGER NOT NULL,
+  title TEXT,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS product_reviews_product_idx
+  ON product_reviews (kind, product_id, created_at);

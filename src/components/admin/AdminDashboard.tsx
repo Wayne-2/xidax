@@ -15,6 +15,7 @@ import AdminSettings from "@/components/admin/AdminSettings";
 import AdminUsers from "@/components/admin/AdminUsers";
 import AdminCustomBuilds from "@/components/admin/AdminCustomBuilds";
 import AdminPromos from "@/components/admin/AdminPromos";
+import AdminReviews from "@/components/admin/AdminReviews";
 
 type Tab =
   | "orders"
@@ -27,6 +28,7 @@ type Tab =
   | "giveaway"
   | "custom-builds"
   | "promos"
+  | "reviews"
   | "settings";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -40,6 +42,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "giveaway", label: "Giveaway" },
   { id: "custom-builds", label: "Custom builds" },
   { id: "promos", label: "Promos" },
+  { id: "reviews", label: "Reviews" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -184,6 +187,12 @@ export default function AdminDashboard({
               icon={<><path d="M20.59 13.41 11 3H4v7l9.59 9.59a2 2 0 0 0 2.82 0l4.18-4.18a2 2 0 0 0 0-2.82Z" strokeLinecap="round" strokeLinejoin="round" /><circle cx="7.5" cy="7.5" r="1" /></>}
             />
             <NavButton
+              active={tab === "reviews"}
+              onClick={() => setTab("reviews")}
+              label="Reviews"
+              icon={<><path d="M12 3.5l2.7 5.5 6 .9-4.4 4.3 1 6-5.3-2.8-5.3 2.8 1-6-4.4-4.3 6-.9L12 3.5z" strokeLinejoin="round" /></>}
+            />
+            <NavButton
               active={tab === "settings"}
               onClick={() => setTab("settings")}
               label="Settings"
@@ -249,6 +258,7 @@ export default function AdminDashboard({
                 <NavButton active={tab === "giveaway"} onClick={() => { setTab("giveaway"); setMobileMenuOpen(false); }} label="Giveaway" icon={<path d="M4 8h16v9H4z M12 8v9" strokeLinecap="round" strokeLinejoin="round" />} />
                 <NavButton active={tab === "custom-builds"} onClick={() => { setTab("custom-builds"); setMobileMenuOpen(false); }} label="Custom builds" icon={<><path d="M14.7 6.3a4 4 0 0 0-5.66 5.66L3 18l3 3 6.04-6.04a4 4 0 0 0 5.66-5.66l-3 3-2.7-2.7z" strokeLinecap="round" strokeLinejoin="round" /></>} />
                 <NavButton active={tab === "promos"} onClick={() => { setTab("promos"); setMobileMenuOpen(false); }} label="Promos" icon={<><path d="M20.59 13.41 11 3H4v7l9.59 9.59a2 2 0 0 0 2.82 0l4.18-4.18a2 2 0 0 0 0-2.82Z" strokeLinecap="round" strokeLinejoin="round" /><circle cx="7.5" cy="7.5" r="1" /></>} />
+                <NavButton active={tab === "reviews"} onClick={() => { setTab("reviews"); setMobileMenuOpen(false); }} label="Reviews" icon={<><path d="M12 3.5l2.7 5.5 6 .9-4.4 4.3 1 6-5.3-2.8-5.3 2.8 1-6-4.4-4.3 6-.9L12 3.5z" strokeLinejoin="round" /></>} />
                 <NavButton active={tab === "settings"} onClick={() => { setTab("settings"); setMobileMenuOpen(false); }} label="Settings" icon={<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .3 1.7 1.7 0 0 0-.82 1.46V21a2 2 0 0 1-4 0v-.09a1.7 1.7 0 0 0-.67-1.31 1.7 1.7 0 0 0-1-.3 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.3-1 1.7 1.7 0 0 0-1.46-.82H3a2 2 0 0 1 0-4h.09a1.7 1.7 0 0 0 1.31-.67 1.7 1.7 0 0 0 .3-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.3 1.7 1.7 0 0 0 .82-1.46V3a2 2 0 0 1 4 0v.09a1.7 1.7 0 0 0 .67 1.31 1.7 1.7 0 0 0 1 .3 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .3 1 1.7 1.7 0 0 0 1.46.82H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.31.67 1.7 1.7 0 0 0-.3 1Z" /></>} />
               </nav>
               <div className="mt-3 space-y-1 border-t border-[#dce3ee] pt-3">
@@ -283,6 +293,7 @@ export default function AdminDashboard({
           {tab === "giveaway" && <AdminGiveaway />}
           {tab === "custom-builds" && <AdminCustomBuilds />}
           {tab === "promos" && <AdminPromos />}
+          {tab === "reviews" && <AdminReviews />}
           {tab === "settings" && <AdminSettings />}
           </main>
         </div>

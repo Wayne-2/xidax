@@ -595,3 +595,47 @@ export function fetchAdminPromos() { return adminFetch<{ promos: AdminPromo[] }>
 export function createAdminPromo(input:{code:string;discount:number;description?:string|null;startsAt?:string|null;expiresAt?:string|null}) { return adminFetch<{ promo: AdminPromo }>("/api/admin/promos",{method:"POST",body:JSON.stringify(input)}); }
 export function updateAdminPromo(id:string, patch:Partial<{code:string;discount:number;active:boolean;description:string|null;startsAt:string|null;expiresAt:string|null}>) { return adminFetch<{ promo: AdminPromo }>(`/api/admin/promos/${id}`,{method:"PATCH",body:JSON.stringify(patch)}); }
 export function deleteAdminPromo(id:string) { return adminFetch<{ ok:boolean }>(`/api/admin/promos/${id}`,{method:"DELETE"}); }
+
+/* ---------------- Product reviews ---------------- */
+
+export type AdminReviewKind = "prebuilds" | "laptops" | "consoles";
+
+export type AdminReview = {
+  id: string;
+  kind: AdminReviewKind;
+  productId: string;
+  productName: string;
+  author: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  createdAt: string;
+};
+
+export type AdminReviewInput = {
+  kind: AdminReviewKind;
+  productId: string;
+  productName: string;
+  author: string;
+  rating: number;
+  title: string | null;
+  body: string;
+};
+
+export function fetchAdminReviews() {
+  return adminFetch<{ reviews: AdminReview[] }>("/api/admin/reviews");
+}
+
+export function createAdminReview(input: AdminReviewInput) {
+  return adminFetch<{ ok: true; review: AdminReview }>("/api/admin/reviews", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteAdminReview(id: string) {
+  return adminFetch<{ ok: boolean }>(
+    `/api/admin/reviews/${encodeURIComponent(id)}`,
+    { method: "DELETE" }
+  );
+}

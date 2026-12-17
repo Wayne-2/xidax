@@ -11,6 +11,7 @@ import { addCollection, Icon } from "@iconify/react";
 import { icons as mdiIcons } from "@iconify-json/mdi";
 import { ArrowIcon, CheckIcon } from "@/components/BuildIcons";
 import ProductGallery from "@/components/ProductGallery";
+import ProductReviews from "@/components/ProductReviews";
 import PromoCountdown from "@/components/PromoCountdown";
 import SpecTagIcon from "@/components/SpecTagIcon";
 
@@ -512,6 +513,12 @@ export default function ProductDetail({ kind }: { kind: Kind }) {
             )}
           </div>
         </div>
+
+        <ProductReviews
+          kind={kind}
+          productId={product.id}
+          productName={product.name}
+        />
       </div>
     </main>
   );
